@@ -1,376 +1,138 @@
 # Dellivery RescueAI
-### AI-Powered NDR Resolution & Delivery Recovery Platform
 
-Dellivery RescueAI is a full-stack delivery recovery platform designed to reduce Return-to-Origin (RTO) rates by helping businesses resolve Non-Delivery Reports (NDRs) through automated, multilingual customer conversations and Transport Management System (TMS) integration.
+Saves failed deliveries (NDRs) before they become returns. It messages the customer on a WhatsApp-style chat in their language, fixes the problem, and writes the result back to the transport system (TMS).
 
-The platform connects failed delivery events with a customer communication workflow, identifies the reason for delivery failure, collects the required information, performs the appropriate delivery recovery action, and updates the TMS.
+Built for the Dellivery NDR Rescue pilot. Data and brief are in [`data/`](data), the discovery note is [`docs/discovery.md`](docs/discovery.md).
 
-It also provides an Operations Dashboard where delivery teams can monitor shipments, track conversations, review shipment timelines, and take manual control when required.
+## What it does
 
----
-
-## 1. Problem Statement
-
-Failed delivery attempts are a major operational challenge for e-commerce and D2C businesses.
-
-Common reasons include:
-
-- Customer not reachable.
-- Incorrect or incomplete delivery address.
-- Customer requesting delivery on another date.
-- Customer refusing the order.
-- Customer not ready with Cash on Delivery (COD) payment.
-
-When these issues are not resolved quickly, shipments may eventually become Return-to-Origin (RTO), resulting in additional logistics costs and lost revenue.
-
-Traditional manual calling processes are time-consuming and difficult to scale.
-
-**Dellivery RescueAI addresses this problem by automating customer communication and delivery recovery workflows.**
-
----
-
-## 2. Key Features
-
-### A. NDR Management
-- Fetches NDR records from the TMS.
-- Supports paginated NDR synchronization.
-- Displays shipment information, delivery failure reasons, payment mode, and attempt details.
-- Supports shipment search and reason-based filtering.
-
-### B. Multilingual Customer Conversation Agent
-- Handles customer conversations in English, Hindi, and Hinglish, with Tamil language support.
-- Detects customer intent and extracts relevant information.
-- Guides customers through delivery recovery.
-- Provides context-aware responses based on the conversation state.
-
-### C. Delivery Recovery Actions
-
-The platform supports the following operational actions:
-
-| Action | Description |
-|---|---|
-| Schedule Reattempt | Schedule another delivery attempt with a selected date and time slot. |
-| Address Correction | Update the customer's delivery address. |
-| Pincode Serviceability | Check whether the corrected delivery pincode is serviceable. |
-| Prepaid Conversion | Initiate COD-to-prepaid conversion. |
-| RTO Initiation | Initiate Return-to-Origin after the required confirmation. |
-| Customer Opt-out | Respect STOP requests and prevent further automated communication. |
-
-### D. TMS Integration
-- Integrates with the mock Transport Management System API.
-- Supports NDR retrieval and shipment information lookup.
-- Implements request throttling, retries, and exponential backoff.
-- Supports paginated data retrieval.
-- Uses idempotency keys for write operations to reduce duplicate actions.
-- Supports webhook-based NDR event processing.
-
-### E. Operations Dashboard
-- Dark-themed operations interface.
-- Overview of shipment and conversation activity.
-- Shipment listing with search and filters.
-- Detailed shipment information.
-- Shipment timeline and delivery status.
-- Reattempt scheduling and address management.
-- Payment conversion and RTO actions.
-- Conversation monitoring and manual agent takeover.
-- Loading, error, and empty states.
-- Responsive layout for smaller screens.
-
-### F. Safety and Reliability
-- Customer opt-out handling.
-- Confirmation before sensitive delivery actions.
-- No unauthorized refund or discount promises.
-- Controlled API retries and request timeouts.
-- Conversation and shipment state management.
-
----
-
-## 3. System Architecture
-
-The application follows a modular full-stack architecture.
-
-**High-level workflow:**
-
-1. NDR events are retrieved from the TMS through polling or webhooks.
-2. NDR information is stored and synchronized with MongoDB.
-3. The conversation workflow identifies the relevant shipment and delivery failure reason.
-4. The agent receives customer messages and identifies the requested action.
-5. Required information is collected and validated.
-6. The appropriate TMS operation is executed.
-7. The conversation and shipment state are updated.
-8. The Operations Dashboard displays the latest information.
-
-### Architecture Flow
-
-```text
-              TMS Sandbox API
-                     |
-              NDR Polling / Webhook
-                     |
-                     v
-              Express Backend
-                     |
-          +----------+----------+
-          |                     |
-          v                     v
-      MongoDB              TMS Client
-          |                     |
-          v                     |
-   Conversation Agent           |
-          |                     |
-   Intent Detection             |
-          |                     |
-   Context Management           |
-          |                     |
-   Delivery Workflow             |
-          |                     |
-          +----------+----------+
-                     |
-              TMS Write-back
-                     |
-          +----------+----------+
-          |                     |
-          v                     v
-    Conversation State     Shipment Timeline
-          |                     |
-          +----------+----------+
-                     |
-                     v
-              React Frontend
-                     |
-              Operations Dashboard
-```
-
----
-
-## 4. Technology Stack
-
-| Layer | Technologies |
-|---|---|
-| Frontend | React.js, Vite, JavaScript |
-| UI | CSS, Lucide React |
-| Backend | Node.js, Express.js |
-| Database | MongoDB, Mongoose |
-| API Integration | Axios |
-| Authentication / Integration Security | API key-based TMS access, environment configuration |
-| Development Tools | Git, GitHub, Postman |
-| External System | Dellivery Mock TMS API |
-
----
-
-## 5. Project Structure
-
-```text
-dellivery-rescueai/
-│
-├── backend/
-│   ├── src/
-│   │   ├── config/
-│   │   ├── controllers/
-│   │   ├── middleware/
-│   │   ├── models/
-│   │   ├── routes/
-│   │   ├── services/
-│   │   └── utils/
-│   │
-│   ├── app.js
-│   ├── .env.example
-│   ├── package.json
-│   └── server.js
-│
-├── frontend/
-│   ├── src/
-│   │   ├── components/
-│   │   ├── services/
-│   │   ├── App.jsx
-│   │   ├── App.css
-│   │   ├── index.css
-│   │   └── main.jsx
-│   │
-│   ├── package.json
-│   └── vite.config.js
-│
-├── docs/
-│   └── discovery.md
-│
-├── .gitignore
-└── README.md
-```
-
----
-
-## 6. Backend API Overview
-
-The backend exposes REST APIs for shipment management, delivery recovery, conversations, and operations.
-
-| Endpoint | Method | Purpose |
+| Failure reason | Conversation | TMS write-back |
 |---|---|---|
-| `/api/health` | GET | Health check |
-| `/api/ndr` | GET | Retrieve NDR records |
-| `/api/shipments/:awb` | GET | Retrieve shipment details |
-| `/api/pincodes/:pincode` | GET | Check pincode serviceability |
-| `/api/reattempt/:awb` | POST | Schedule delivery reattempt |
-| `/api/address/:awb` | POST | Update delivery address |
-| `/api/payment/:awb` | POST | Convert COD to prepaid |
-| `/api/rto/:awb` | POST | Initiate RTO |
-| `/api/opt-out/:awb` | POST | Opt out shipment |
-| `/api/webhooks/tms` | POST | Receive TMS webhook events |
-| `/api/eval/conversations` | POST | Start an evaluation conversation |
-| `/api/eval/conversations/:id/messages` | POST | Process a customer message |
-| `/api/ops/metrics` | GET | Retrieve operations metrics |
-| `/api/ops/conversations` | GET | Retrieve conversations |
-| `/api/ops/conversations/:id/messages` | GET | Retrieve conversation messages |
-| `/api/ops/conversations/:id/handoff` | POST | Initiate manual handoff |
+| Not reachable / later delivery | New day (today to +3, no Sunday) and slot | Re-attempt |
+| Address issue | House number, landmark, 6-digit pincode, serviceability check | Address update |
+| COD not ready | Pay online instead | Prepaid + payment link |
+| Refused / "never ordered" | Confirm once, no arguing | RTO |
+| No reply | One reminder, then the ops team (optional voice call) | none |
+| STOP | One confirmation, then silence forever | Opt-out |
 
----
+Replies come in English, Hindi (Devanagari), Hinglish and Tamil (Tamil script). The assistant always reads the outcome back and writes to the TMS only after the customer says yes.
 
-## 7. Installation and Setup
+```
+TMS (poll + webhook) -> NDR feed -> conversation engine -> customer chat (WhatsApp-style web chat)
+                                        |      ^
+                       dialog engine ---+      +--- ops console (live list, takeover, metrics)
+                       (rules + LLM fallback)
+                                        v
+                       TMS client: retries, backoff, per-key rate limit, pagination,
+                       Idempotency-Key per write, verify-after-failure
+```
 
-### Prerequisites
+## Screens
 
-- Node.js
-- npm
-- MongoDB
-- Git
-- Postman (recommended for API testing)
+| Route | Purpose |
+|---|---|
+| `/` Overview | Contacted, reply rate, rescued %, median time to resolve, cost per rescued, funnel, outcomes |
+| `/inbox` | Live conversations with filters, full chat, **Take over**, reply as a human, hand back, TMS state and timeline |
+| `/shipments` | NDR feed from the TMS, **Contact** starts the right conversation |
+| `/studio` | **Demo Studio**: pick a scenario and language, play the customer in a phone, watch the TMS react |
+| `/brands` | Per-brand tone, allowed actions, languages |
+| `/quality` | Eval results on the 300 sample conversations, safety summary |
+| `/chat/:id?token=` | The customer's chat (no login) |
 
-### Step 1: Clone the Repository
+The console asks for the ops key on a login screen. It is kept in the browser tab only and never compiled into the bundle.
+
+If the backend is on a sleeping free Render instance, every page shows a **"The server is waking up"** banner with a timer, and requests retry automatically until it answers.
+
+## Run it locally
+
+Requirements: Node 20+, a MongoDB URI (Atlas free tier works), a TMS key.
 
 ```bash
-git clone YOUR_GITHUB_REPOSITORY_URL
-cd dellivery-rescueai
+# 1. TMS sandbox key
+curl -X POST https://d2fx6o52qv8n2b.cloudfront.net/v1/sandbox/tenants -H "Content-Type: application/json" -d '{"name":"my-team"}'
+
+# 2. Backend
+cd backend
+cp .env.example .env        # fill MONGODB_URI, TMS_API_KEY, OPS_API_KEY, APP_SECRET
+npm install
+npm start                   # http://localhost:5000
+
+# 3. Frontend (another terminal)
+cd frontend
+npm install
+npm run dev                 # http://localhost:5173, proxies /api to :5000
 ```
 
-### Step 2: Backend Setup
+Open the console, paste your `OPS_API_KEY`, then go to **Demo Studio**.
+
+### Environment (backend)
+
+| Variable | Required | Notes |
+|---|---|---|
+| `MONGODB_URI` | yes | |
+| `TMS_BASE_URL`, `TMS_API_KEY` | yes | Key for the console, polling and demos. Eval requests bring their own. |
+| `OPS_API_KEY` | yes | Shared key for the ops console |
+| `APP_SECRET` | yes | Encrypts stored per-conversation TMS keys and phone numbers |
+| `ENABLE_EVAL_ENDPOINTS` | for tests | `true` (default) enables the eval hooks, `false` disables them |
+| `LLM_API_KEY` | no | Groq. Fallback classifier only. Works without it. |
+| `CORS_ORIGINS` | no | Extra frontend origins (localhost and `*.vercel.app` are allowed) |
+| `AUTO_CONTACT`, `AUTO_CONTACT_MAX` | no | `true` messages new NDRs automatically, capped per poll |
+| `REMINDER_AFTER_MINUTES`, `ESCALATE_AFTER_MINUTES` | no | Default 30 and 120 |
+| `OPTOUT_SCOPE` | no | `shipment` (default, because sandbox customers share one phone) or `phone` for production |
+| `WEBHOOK_SECRET`, `PUBLIC_WEBHOOK_URL` | no | `npm run webhook` registers `/api/webhooks/tms?secret=...` with the TMS |
+| `TWILIO_*`, `PUBLIC_BASE_URL`, `VOICE_CALL_ENABLED` | no | Outbound voice call after the reminder (bonus) |
+
+## Evaluation hooks
+
+Enabled by `ENABLE_EVAL_ENDPOINTS=true`.
+
+```
+POST /api/eval/conversations                    {"awb": "...", "tms_api_key": "..."}
+  -> {"conversation_id": "...", "messages": [{"text": "..."}]}
+POST /api/eval/conversations/{id}/messages      {"text": "..."}
+  -> {"messages": [{"text": "..."}]}     returned after any TMS write-back has finished
+```
+
+Eval conversations use the caller's TMS key (stored encrypted), are never reminded or escalated, and are hidden from the console unless you tick "Include automated test chats".
+
+## Tests and checks
 
 ```bash
 cd backend
-npm install
+npm test            # 45 tests: TMS client (flaky mock), NLU, dialog, full engine on in-memory Mongo
+npm run eval        # replays the 300 sample conversations, writes eval/report.json
+npm run eval:llm    # same, with the LLM fallback enabled
+BACKEND_URL=http://localhost:5000 node scripts/e2eLive.js   # real backend + real TMS sandbox, 5 scenarios
+
+cd ../frontend
+npm run lint && npm run build
 ```
 
-Create a `.env` file using `.env.example` and configure the required environment variables.
+What the tests prove:
+- A write whose response is lost is retried with the same `Idempotency-Key` and ends up as exactly one TMS event, even at 60 to 80% response loss.
+- Nothing reaches the TMS before the customer confirms. A 5-digit pincode never reaches it at all.
+- STOP calls the TMS opt-out, sends one confirmation, then nothing. A new conversation for that shipment is blocked.
+- The LLM prompt contains no phone number, pincode, other number or customer name.
+- Reminder fires once, escalation follows, eval chats are exempt.
 
-Example:
+## Deploy
 
-```env
-PORT=5000
-MONGODB_URI=your_mongodb_connection_string
-TMS_BASE_URL=https://d2fx6o52qv8n2b.cloudfront.net
-TMS_API_KEY=your_tms_api_key
-PUBLIC_WEBHOOK_URL=your_public_backend_url
-OPS_API_KEY=your_ops_api_key
-ENABLE_EVAL_ENDPOINTS=true
-```
+**Backend on Render** (`render.yaml` is included): create a Web Service from the repo with root `backend`, build `npm install --omit=dev`, start `node server.js`, health check `/api/health`. Set the environment variables above. Set `CORS_ORIGINS` to your Vercel URL if it is a custom domain.
 
-Start the backend:
+**Frontend on Vercel**: root `frontend`, framework Vite. Set one variable, `VITE_API_URL=https://<your-service>.onrender.com`. `vercel.json` rewrites deep links like `/chat/...` to the app. Do not set any `VITE_*` secret: those are public.
 
-```bash
-npm start
-```
+After deploy run `BACKEND_URL=https://<service>.onrender.com node backend/scripts/e2eLive.js` to confirm the hooks work end to end.
 
-Use the start command defined in your backend `package.json` if it differs.
+## Safety
 
-### Step 3: Frontend Setup
+- **PII:** phone numbers are encrypted at rest and shown as last four digits. Every LLM prompt and log line passes through a masker (phones, e-mail, pincodes, numbers, customer name).
+- **No promises:** customer-facing text is fixed templates in four languages. The LLM only labels intent. Discount and refund requests get a no-promise reply and no write.
+- **STOP:** honoured in any state, including during human takeover, and the ops reply endpoint refuses to message an opted-out customer.
+- **Idempotency:** one key per logical write (`conversation:action:payload-hash`), kept in a write log. If every retry fails, the TMS is queried to see whether the write landed before telling the customer anything.
 
-Open another terminal:
+## Known limits
 
-```bash
-cd frontend
-npm install
-npm run dev
-```
-
-Open the local Vite URL displayed in the terminal.
-
----
-
-## 8. Evaluation API
-
-The project provides dedicated evaluation endpoints for automated conversation testing.
-
-### Start a Conversation
-
-**POST** `/api/eval/conversations`
-
-Request:
-
-```json
-{
-  "awb": "YOUR_SHIPMENT_AWB",
-  "tms_api_key": "YOUR_TMS_API_KEY"
-}
-```
-
-Response:
-
-```json
-{
-  "conversation_id": "conversation_id",
-  "messages": [
-    {
-      "text": "Agent opening message"
-    }
-  ]
-}
-```
-
-### Send a Customer Message
-
-**POST** `/api/eval/conversations/:id/messages`
-
-Request:
-
-```json
-{
-  "text": "Please deliver my order tomorrow afternoon."
-}
-```
-
-The endpoint processes the customer message, executes the relevant workflow, and returns agent replies after the processing and required TMS operations have completed.
-
----
-
-## 9. Engineering Considerations
-
-The implementation focuses on practical backend reliability and operational correctness.
-
-- **Modular architecture:** Separates routes, controllers, services, models, and integrations.
-- **API resilience:** Handles temporary TMS failures through retry and backoff mechanisms.
-- **Rate limiting:** Controls outbound request frequency to respect TMS limits.
-- **Idempotency:** Uses idempotency keys to protect write operations against duplicate execution.
-- **State management:** Maintains conversation context and shipment resolution status.
-- **Data synchronization:** Supports both periodic polling and webhook-driven NDR updates.
-- **Validation:** Validates delivery dates, slots, address information, and supported actions before execution.
-
----
-
-## 10. Project Scope and Limitations
-
-This project is built around the provided Dellivery mock TMS sandbox and its evaluation requirements.
-
-The customer conversation workflow is exposed through evaluation APIs and the Operations Dashboard. A live production WhatsApp Business API integration is not claimed.
-
-External AI model integration, full 300-conversation evaluation benchmarking, per-brand configuration, and production deployment hardening should be considered separately unless explicitly implemented.
-
----
-
-## 11. Future Improvements
-
-- Production WhatsApp Business API integration.
-- Automated evaluation against the complete 300-conversation dataset.
-- Per-brand language, tone, and allowed-action configuration.
-- Detailed cost-per-rescued-shipment analytics.
-- Advanced monitoring and operational alerting.
-- Production-grade webhook authentication and delivery guarantees.
-
----
-
-## 12. Project Objective
-
-Dellivery RescueAI demonstrates how a delivery operations workflow can be automated using a modular backend, conversational intent handling, external TMS integration, and an operational dashboard.
-
-The primary goal is to reduce manual intervention, improve delivery recovery, and provide a reliable workflow for resolving failed deliveries before they become RTOs.
-
----
-
-**Built as part of the Dellivery NDR Rescue Forward Deployed Engineer challenge.**
+- The customer channel is a web chat. The message contract is channel-neutral, so WhatsApp Business API needs a sender adapter and approved templates, not a redesign.
+- The rule engine is tuned on the 300 samples plus paraphrase tests. Unusual phrasing falls to the LLM fallback or a human, by design.
+- Real RTO rate and re-attempt delivery success need the courier feed, which the sandbox does not provide. The console reports rescue and resolution, which the assistant controls.
+- Opt-out is per shipment by default (see `OPTOUT_SCOPE`).

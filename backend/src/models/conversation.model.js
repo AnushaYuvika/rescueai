@@ -1,146 +1,86 @@
 const mongoose = require('mongoose');
 
-const conversationSchema = new mongoose.Schema({
+const STATUSES = ['ACTIVE', 'RESOLVED', 'OPTED_OUT', 'HANDED_OFF', 'CLOSED'];
+const OUTCOMES = [
+  'RESCHEDULED',
+  'ADDRESS_UPDATED',
+  'PREPAID_SWITCHED',
+  'RTO_CONFIRMED',
+  'OPTED_OUT',
+  'CLOSED_ABUSE',
+  'NO_REPLY_ESCALATED',
+  'HUMAN_RESOLVED',
+];
 
-  awb: {
-    type: String,
-    required: true,
-    index: true
-  },
+const conversationSchema = new mongoose.Schema(
+  {
+    awb: { type: String, required: true, index: true },
+    ndrId: { type: String, required: true },
+    tenant: { type: String, index: true }, // short hash of the TMS key the shipment belongs to
+    source: { type: String, enum: ['eval', 'ops', 'demo', 'poll', 'webhook'], default: 'ops', index: true },
 
-  ndrId: {
-    type: String,
-    required: true
-  },
+    // Snapshot of the NDR at contact time. Phone is stored encrypted, never in logs or LLM prompts.
+    ndr: {
+      brand: String,
+      reasonCode: String,
+      customerName: String,
+      city: String,
+      codAmount: Number,
+      paymentMode: String,
+      attemptNo: Number,
+      attemptedAt: Date,
+    },
+    phoneEnc: { type: String, default: null },
+    phoneLast4: { type: String, default: null },
+    phoneHash: { type: String, default: null },
 
-  status: {
-    type: String,
-    enum: [
-      'ACTIVE',
-      'RESOLVED',
-      'OPTED_OUT',
-      'HANDED_OFF'
-    ],
-    default: 'ACTIVE'
-  },
+    status: { type: String, enum: STATUSES, default: 'ACTIVE', index: true },
+    outcome: { type: String, enum: [...OUTCOMES, null], default: null },
+    language: { type: String, enum: ['English', 'Hindi', 'Hinglish', 'Tamil'], default: 'English' },
+    optedOut: { type: Boolean, default: false },
 
-  language: {
-    type: String,
-    enum: ['English', 'Hindi', 'Hinglish', 'Tamil'],
-    default: 'English'
-},
+    // Dialog state machine (see agent/dialog.js)
+    state: { type: mongoose.Schema.Types.Mixed, default: () => ({}) },
 
-  optedOut: {
-    type: Boolean,
-    default: false
-  },
+    // Customer chat access (the chat URL carries this token)
+    chatToken: { type: String, index: true },
+    keyEnc: { type: String, default: null }, // per-conversation TMS key (eval), encrypted
 
-  resolution: {
-    type: String,
-    default: null
-  },
+    // Timing, for the metrics
+    firstContactAt: { type: Date, default: Date.now },
+    lastCustomerMessageAt: { type: Date, default: null },
+    lastAgentMessageAt: { type: Date, default: null },
+    lastMessageAt: { type: Date, default: Date.now, index: true },
+    resolvedAt: { type: Date, default: null },
+    reminderSentAt: { type: Date, default: null },
 
-  lastMessageAt: { 
-    type: Date, 
-    default: Date.now 
-  },
+    // Human takeover
+    humanTakeover: { type: Boolean, default: false },
+    handedOffAt: { type: Date, default: null },
+    handoffReason: { type: String, default: null },
+    assignedTo: { type: String, default: null },
+    unreadForOps: { type: Number, default: 0 },
 
-  reminderSentAt: { 
-    type: Date, 
-    default: null 
-  },
-
-  handedOffAt: { 
-    type: Date, 
-    default: null 
-  },
-
-  handoffReason: { 
-    type: String, 
-    default: null 
-  },
-
-  context: {
-
-    date: {
-      type: String,
-      default: null
+    // Cost tracking (₹ per rescued shipment)
+    cost: {
+      agentMessages: { type: Number, default: 0 },
+      llmCalls: { type: Number, default: 0 },
+      llmTokens: { type: Number, default: 0 },
     },
 
-    slot: {
-      type: String,
-      enum: ['morning', 'afternoon', 'evening', null],
-      default: null
-    },
-
-    line1: {
-      type: String,
-      default: null
-    },
-
-    landmark: {
-      type: String,
-      default: null
-    },
-
-    city: {
-      type: String,
-      default: null
-    },
-
-    pincode: {
-      type: String,
-      default: null
-    },
-
-    pendingAction: {
-      type: String,
-      enum: ['RTO_CONFIRMATION', null],
-      default: null
-    }
+    // Voice bonus
+    voiceCallSid: { type: String, default: null },
+    voiceCallStatus: { type: String, default: null },
+    voiceCallDuration: { type: Number, default: 0 },
+    voiceCallAttemptedAt: { type: Date, default: null },
+    voiceCallUpdatedAt: { type: Date, default: null },
   },
-  voiceCallSid: {
-    type: String,
-    default: null,
-  },
-
-  voiceCallStatus: {
-    type: String,
-    enum: [
-      'queued',
-      'initiated',
-      'ringing',
-      'in-progress',
-      'completed',
-      'busy',
-      'failed',
-      'no-answer',
-      'canceled',
-      'unknown',
-    ],
-    default: null,
-  },
-
-  voiceCallDuration: {
-    type: Number,
-    default: 0,
-  },
-
-  voiceCallAttemptedAt: {
-    type: Date,
-    default: null,
-  },
-
-  voiceCallUpdatedAt: {
-    type: Date,
-    default: null,
-  }
-
-}, {
-  timestamps: true
-});
-
-module.exports = mongoose.model(
-  'Conversation',
-  conversationSchema
+  { timestamps: true },
 );
+
+conversationSchema.index({ tenant: 1, awb: 1 });
+conversationSchema.index({ status: 1, lastMessageAt: -1 });
+
+module.exports = mongoose.model('Conversation', conversationSchema);
+module.exports.STATUSES = STATUSES;
+module.exports.OUTCOMES = OUTCOMES;

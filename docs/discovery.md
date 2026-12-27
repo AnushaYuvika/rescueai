@@ -1,99 +1,68 @@
-# Dellivery RescueAI – Discovery & Scope
+# Discovery note: Dellivery NDR Rescue
 
-**Challenge:** Dellivery NDR Rescue | **Role:** Forward Deployed Engineer
+## 1. The problem in numbers
+About 18% of COD shipments fail on the first attempt. Each failure that ends in RTO costs the brand ₹150 to ₹200. The 40-person NDR desk in Gurugram calls customers from a spreadsheet and reaches about 35% of them, usually after the courier has already marked the shipment for return. Brands are leaving over RTO rates (31% on pilot brands today).
 
-## 1. Project Background
-
-Dellivery supports approximately 2,000 D2C brands. Failed delivery attempts generate Non-Delivery Reports (NDRs), which can eventually lead to Return-to-Origin (RTO). Common reasons include unreachable customers, incorrect addresses, delivery rescheduling requests, order refusal, and COD payment issues.
-
-**Proposed solution:** Dellivery RescueAI automates multilingual customer conversations, collects delivery-related information, and performs appropriate recovery actions through TMS integration, reducing manual operational effort and avoidable RTO.
-
-## 2. Users and Stakeholders
-
-| User | Primary Need |
+## 2. Users
+| User | What they need |
 |---|---|
-| Customers | Resolve delivery issues and communicate preferences. |
-| Operations Team | Monitor NDRs, recovery progress, and exceptions. |
-| Support Agents | Take over unresolved conversations. |
-| Brand Teams | Reduce RTO and delivery-related costs. |
-| Delivery Operations | Receive accurate shipment updates. |
+| End customer (north: Hinglish and Hindi script, Tamil Nadu: Tamil, some English) | Fix the delivery in one short chat, in their language, without being pushed. |
+| NDR desk agent (Fatima's team) | See every conversation, jump in, and only handle the cases the assistant cannot. |
+| Ops head (Ritu) | Rescued count, time to resolve, and cost per rescued shipment she can defend to finance. |
+| Courier | A clean re-attempt on the next run, never the same shipment twice. |
+| Brand | Lower RTO, no unauthorised promises made in its name. |
 
-## 3. Existing Process and Challenges
+## 3. Today's process
+NDR arrives, an agent calls from a spreadsheet, writes the outcome back by hand, and the TMS updates later than the courier's run. Pain points: late contact, 35% reach, no language match, address fixes without a pincode check, and one past incident of a retried write double-booking a courier.
 
-The current process relies on manual customer calls after failed delivery attempts. This creates operational overhead, language barriers, incomplete address information, delayed responses, and inconsistent communication of customer preferences back to the TMS.
+## 4. What we build (pilot)
+Poll the TMS for NDRs (the webhook drops events, so polling stays on) and start the right conversation per failure reason on a WhatsApp-style web chat. The assistant collects the outcome, reads it back, and writes to the TMS only after the customer says yes. Every action is idempotent. The ops console shows live conversations, the per-shipment timeline, takeover, and metrics.
 
-## 4. Proposed Workflow
+| Failure reason | Conversation | TMS write-back |
+|---|---|---|
+| Not reachable, later delivery | New day (today to +3, no Sunday) and slot | Re-attempt |
+| Address issue | House number, landmark, 6-digit pincode, serviceability check | Address update |
+| COD not ready | Offer online payment | Switch to prepaid, payment link |
+| Refused or "never ordered" | Confirm once, do not argue | RTO |
+| Silence | One reminder, then the ops team | Nothing |
+| STOP | One confirmation, never message again | Opt-out |
 
-1. **NDR Detection:** Retrieve failed delivery records through TMS polling or webhooks.
-2. **Conversation Initiation:** Start a conversation based on shipment details and failure reason.
-3. **Intent Detection:** Identify rescheduling, address correction, prepaid conversion, refusal, or other requests.
-4. **Information Collection:** Collect dates, delivery slots, corrected addresses, landmarks, and required details.
-5. **Validation:** Validate delivery information and pincode serviceability.
-6. **TMS Write-back:** Execute the appropriate shipment update with retry and idempotency controls.
-7. **Confirmation:** Confirm successful actions to customers and record conversation events.
-8. **Operations Monitoring:** Display shipment status, conversation history, metrics, and human handoff options.
+## 5. Success metrics
+Pilot targets from the brief. These are targets, not results.
 
-## 5. Success Metrics
+| Metric | Definition | Target |
+|---|---|---|
+| RTO rate | RTO shipments / NDR shipments on pilot brands | 31% to under 24% |
+| Re-attempt success | Re-attempts we booked that were delivered / re-attempts booked | Over 70% |
+| Median time to resolve | Failed attempt to confirmed write-back | Under 2 hours |
+| Cost per rescued shipment | (messages + LLM + voice) / rescued shipments | Under ₹10 |
 
-The following are proposed pilot targets from the challenge brief, not measured results from the current implementation.
+Measured today: outcome accuracy on the 300 sample conversations (`npm run eval`), currently 300/300, and a modelled ₹1.5 per rescued shipment (₹0.35 per WhatsApp utility message, LLM calls only on fallback). Real RTO rate and delivery success need the courier's delivery feed, which the sandbox does not provide.
 
-| Metric | Proposed Target |
-|---|---:|
-| RTO rate | Reduce from 31% to below 24% |
-| Reattempt success rate | Above 70% |
-| Median resolution time | Under 2 hours |
-| Cost per rescued shipment | ₹10 target |
+## 6. Scope and trade-offs
+**In scope:** TMS client (retries, backoff, per-key rate limit, pagination, idempotent writes with verify-after-failure), reason-specific conversations in English, Hindi, Hinglish and Tamil with native-script replies, write-back and per-shipment timeline, ops console with filters, takeover and metrics, PII masking, STOP, per-brand tone, allowed actions and languages, eval harness, outbound voice call after the reminder (Twilio, optional).
 
-Additional metrics: NDRs contacted, conversations resolved, shipments rescued, manual handoffs, and time to resolution.
+**Out of scope:** real WhatsApp Business API onboarding (templates and Meta approval take weeks; the web chat uses the same message contract), payment collection (the TMS owns the link), courier routing, refunds or discounts of any kind.
 
-## 6. Project Scope
+**Trade-offs we chose**
+1. **Rules first, LLM as fallback.** Dates, addresses, pincodes and consent drive money and courier trips, so they are deterministic and testable. The LLM only classifies messages the rules cannot place, sees masked text, and never writes customer-facing text. Cost: wider paraphrase coverage needs the LLM or more rules.
+2. **Read-back before every write.** One extra turn per case, in exchange for no wrong reschedules.
+3. **Opt-out is per shipment in the sandbox** (all sandbox customers share one phone number); set `OPTOUT_SCOPE=phone` in production.
+4. **Reminder timing is configurable** (30 minutes, then 2 hours to escalate) and eval conversations are exempt.
 
-**In Scope**
-- TMS integration, NDR retrieval, and shipment updates.
-- Multilingual customer conversations and intent detection.
-- Rescheduling, address correction, landmark collection, and prepaid conversion.
-- Pincode serviceability validation and RTO handling.
-- Conversation history, shipment timeline, and human handoff.
-- Operations dashboard, retries, rate limiting, pagination, and idempotency.
-
-**Out of Scope**
-- Production WhatsApp Business API deployment.
-- Courier fleet management and payment gateway development.
-- Refund or discount processing.
-- Production-scale voice calling.
-- Guaranteed delivery success after scheduling a reattempt.
-
-## 7. Risks and Mitigation
-
+## 7. Risks
 | Risk | Mitigation |
 |---|---|
-| TMS failures | Retries, exponential backoff, and error handling. |
-| Rate limits | Request throttling and Retry-After handling. |
-| Duplicate updates | Idempotency keys and duplicate-action checks. |
-| Incorrect information | Validate required fields before write-back. |
-| Language misunderstanding | Language-aware processing and clarification. |
-| Opt-out or refusal | Respect STOP and customer decisions. |
-| PII exposure | Mask sensitive information in prompts and logs. |
-| Unresolved cases | Human handoff to operations agents. |
+| TMS 500s, timeouts, 429 | Retry with backoff, honour Retry-After, 27 requests per minute per key |
+| Lost response on a write that succeeded | One Idempotency-Key per logical write, reused by every retry, then a GET to verify before telling the customer it failed |
+| Wrong reschedule | Read-back, window check (today to +3, no Sunday), nothing written before YES |
+| Customer data in third-party logs | Phones, pincodes, numbers and names masked before any LLM call and in logs |
+| False promises | All customer text is fixed templates; discount and refund asks get a no-promise reply |
+| Language errors | Script and vocabulary detection per message; three unclear turns hand off to a person |
+| Messaging someone who said STOP | TMS opt-out call, local block, and the human reply endpoint refuses |
 
-## 8. Implementation Approach
-
-- **Frontend:** React-based operations dashboard.
-- **Backend:** Node.js and Express REST APIs.
-- **Database:** MongoDB for shipment-related application data and conversations.
-- **Integration:** External mock TMS API for shipment retrieval and write-back.
-- **AI workflow:** Groq LLM integration with rule-based fallback for intent detection and structured information extraction.
-
-The architecture separates conversation processing, business rules, TMS operations, and dashboard functionality to improve maintainability and reliability.
-
-## 9. Rollout and Measurement Plan
-
-Begin with a limited pilot across selected brands and NDR cases. During the first week, measure contact rate, customer response rate, intent accuracy by language, successful recovery actions, RTO rate against baseline, median resolution time, cost per rescued shipment, and manual handoff rate.
-
-Review failures and customer feedback regularly to improve conversation quality, recovery accuracy, and operational efficiency.
-
----
-
-**Document:** Discovery and Scope  
-**Project:** Dellivery RescueAI  
-**Challenge:** Dellivery NDR Rescue – Forward Deployed Engineer
+## 8. Week-1 measurement plan (real rollout)
+- **Day 1:** NDR to first message latency (target under 30 minutes), message delivery rate, reply rate by language and brand.
+- **Days 1 to 3:** outcome accuracy audit, 100 conversations per language read by the desk; count of wrong write-backs (target zero) and double bookings (zero).
+- **Daily:** rescued %, handoff rate and reasons, median time to resolve, opt-out rate (a spike means our messages annoy), cost per rescued shipment.
+- **End of week:** re-attempt success from the courier feed, and RTO rate against a matched control group of NDRs we did not contact. That control group is the only honest way to claim a drop from 31%.

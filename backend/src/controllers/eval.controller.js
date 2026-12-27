@@ -1,74 +1,42 @@
-const { createConversation } = require("../services/conversation.service");
-const {
-  processEvalMessage,
-  setConversationApiKey,
-} = require("../services/evalConversation.service");
+const { getTmsClient } = require('../tms/client');
+const { startConversation, handleCustomerMessage } = require('../services/conversationEngine');
+const log = require('../lib/log');
 
+// Test hooks used by the automated evaluation. Enabled with ENABLE_EVAL_ENDPOINTS (see app.js).
+
+function fail(res, err, fallback) {
+  const status = err.statusCode || (err.status && err.status < 500 ? err.status : null) || (err.name === 'TmsError' ? 502 : 500);
+  log.error(`${fallback}: ${err.code || err.message}`);
+  return res.status(status).json({ success: false, message: status === 500 ? fallback : err.message });
+}
 
 async function startEvaluationConversation(req, res) {
   try {
-
     const { awb, tms_api_key: apiKey } = req.body || {};
-
-    if (
-      typeof awb !== "string" ||
-      !awb.trim() ||
-      typeof apiKey !== "string" ||
-      !apiKey.trim()
-    ) {
-      return res
-        .status(400)
-        .json({ success: false, message: "AWB and TMS API key are required" });
+    if (typeof awb !== 'string' || !awb.trim() || typeof apiKey !== 'string' || !apiKey.trim()) {
+      return res.status(400).json({ success: false, message: 'awb and tms_api_key are required' });
     }
+    const ndr = await getTmsClient().getNdrByAwb(awb.trim(), { apiKey: apiKey.trim() });
+    if (!ndr) return res.status(404).json({ success: false, message: 'No NDR found for this AWB' });
 
-    const result = await createConversation(awb.trim(), apiKey.trim());
-
-    setConversationApiKey(result.conversation_id, apiKey.trim());
-
-    return res.status(201).json(result);
-  } catch (error) {
-
-    console.error(
-      "Start evaluation conversation failed:",
-      error.response?.status || error.message,
-    );
-
-    return res
-      .status(error.response ? 502 : 500)
-      .json({
-        success: false,
-        message: "Could not start evaluation conversation",
-      });
+    const result = await startConversation(ndr, { apiKey: apiKey.trim(), source: 'eval' });
+    if (result.blocked) return res.status(409).json({ success: false, message: 'Customer has opted out' });
+    return res.status(200).json({
+      conversation_id: String(result.conversation._id),
+      messages: result.messages.map((m) => ({ text: m.text })),
+    });
+  } catch (err) {
+    return fail(res, err, 'Could not start conversation');
   }
 }
-
 
 async function sendEvaluationMessage(req, res) {
   try {
-    const { text } = req.body || {};
-
-    if (typeof text !== "string" || !text.trim())
-
-      return res
-        .status(400)
-        .json({ success: false, message: "Customer message is required" });
-
-    const result = await processEvalMessage(req.params.id, text);
-
-    return res.status(200).json(result);
-  } catch (error) {
-
-    console.error(
-      "Evaluation message failed:",
-      error.response?.status || error.message,
-    );
-
-    return res
-      .status(error.response ? 502 : 500)
-      .json({ success: false, message: "Could not process customer message" });
+    const result = await handleCustomerMessage(req.params.id, req.body?.text);
+    return res.status(200).json({ conversation_id: result.conversation_id, status: result.status, messages: result.messages });
+  } catch (err) {
+    return fail(res, err, 'Could not process message');
   }
 }
-
-
 
 module.exports = { startEvaluationConversation, sendEvaluationMessage };

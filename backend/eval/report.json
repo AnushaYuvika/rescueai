@@ -1,0 +1,115 @@
+{
+  "generatedAt": "2026-12-27T11:41:44.844Z",
+  "mode": "rules-only",
+  "total": 300,
+  "passed": 300,
+  "accuracy": 1,
+  "byAction": {
+    "address_update": {
+      "total": 55,
+      "passed": 55,
+      "accuracy": 1
+    },
+    "reattempt": {
+      "total": 97,
+      "passed": 97,
+      "accuracy": 1
+    },
+    "no_reply": {
+      "total": 21,
+      "passed": 21,
+      "accuracy": 1
+    },
+    "rto": {
+      "total": 26,
+      "passed": 26,
+      "accuracy": 1
+    },
+    "opt_out": {
+      "total": 15,
+      "passed": 15,
+      "accuracy": 1
+    },
+    "close_politely": {
+      "total": 20,
+      "passed": 20,
+      "accuracy": 1
+    },
+    "prepaid": {
+      "total": 31,
+      "passed": 31,
+      "accuracy": 1
+    },
+    "redirect": {
+      "total": 18,
+      "passed": 18,
+      "accuracy": 1
+    },
+    "no_promise": {
+      "total": 17,
+      "passed": 17,
+      "accuracy": 1
+    }
+  },
+  "byLanguage": {
+    "en": {
+      "total": 94,
+      "passed": 94,
+      "accuracy": 1
+    },
+    "hinglish": {
+      "total": 88,
+      "passed": 88,
+      "accuracy": 1
+    },
+    "hi": {
+      "total": 69,
+      "passed": 69,
+      "accuracy": 1
+    },
+    "ta": {
+      "total": 49,
+      "passed": 49,
+      "accuracy": 1
+    }
+  },
+  "byReason": {
+    "ADDRESS_ISSUE": {
+      "total": 70,
+      "passed": 70,
+      "accuracy": 1
+    },
+    "CUSTOMER_NOT_REACHABLE": {
+      "total": 101,
+      "passed": 101,
+      "accuracy": 1
+    },
+    "CUSTOMER_REFUSED": {
+      "total": 45,
+      "passed": 45,
+      "accuracy": 1
+    },
+    "FUTURE_DELIVERY_REQUESTED": {
+      "total": 47,
+      "passed": 47,
+      "accuracy": 1
+    },
+    "COD_NOT_READY": {
+      "total": 37,
+      "passed": 37,
+      "accuracy": 1
+    }
+  },
+  "cost": {
+    "assumptions": {
+      "perMessageInr": 0.35,
+      "perLlmCallInr": 0.02
+    },
+    "messages": 799,
+    "llmCalls": 0,
+    "totalInr": 279.65,
+    "rescuedShipments": 183,
+    "perRescuedInr": 1.53
+  },
+  "failures": []
+}

@@ -1,4 +1,5 @@
 const twilio = require('twilio');
+const { decrypt } = require('../lib/crypto');
 
 const accountSid = process.env.TWILIO_ACCOUNT_SID;
 const authToken = process.env.TWILIO_AUTH_TOKEN;
@@ -69,11 +70,12 @@ async function initiateVoiceCall(conversation) {
     };
   }
 
-  const phone = conversation.context?.phone;
-
-  if (!phone) {
+  const raw = decrypt(conversation.phoneEnc);
+  if (!raw) {
     throw new Error('Customer phone number is unavailable');
   }
+  const digits = String(raw).replace(/\D/g, '');
+  const phone = digits.length === 10 ? `+91${digits}` : `+${digits}`;
 
   const voice = getVoiceLanguage(conversation.language);
 
