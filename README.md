@@ -6,7 +6,7 @@
 
 An AI assistant that talks to customers right after a failed delivery (NDR), fixes the problem in their language, and updates the courier's transport system, but only after the customer says yes.
 
-[![Live demo](https://img.shields.io/badge/live%20demo-dellivery--rescueai.vercel.app-FA5021?style=for-the-badge&logo=vercel&logoColor=white)](https://dellivery-rescueai.vercel.app)
+[![Live demo](https://img.shields.io/badge/live%20demo-try--rescueai.vercel.app-FA5021?style=for-the-badge&logo=vercel&logoColor=white)](https://try-rescueai.vercel.app)
 [![API health](https://img.shields.io/badge/API-onrender.com-20211F?style=for-the-badge&logo=render&logoColor=white)](https://dellivery-rescueai.onrender.com/api/health)
 
 ![Node](https://img.shields.io/badge/node-%E2%89%A520-339933?logo=node.js&logoColor=white)
@@ -40,7 +40,7 @@ This repository is the submission for the **Dellivery NDR Rescue** challenge. Th
 
 ## Try it in 60 seconds
 
-1. Open **[dellivery-rescueai.vercel.app](https://dellivery-rescueai.vercel.app)** and press **Try the live demo**. This signs you in as a demo user. You need no key.
+1. Open **[try-rescueai.vercel.app](https://try-rescueai.vercel.app)** and press **Try the live demo**. This signs you in as a demo user. You need no key.
 2. In **Demo Studio**, pick a scenario (for example *Later delivery*) and a language, then press **Start conversation**.
 3. Play the customer by tapping the suggested replies, or type your own. Press **Call the customer** to try the simulated voice call (Chrome or Edge).
 4. Watch the right-hand panel. The resolution steps tick off, and the **Transport system** card changes only after you confirm.
@@ -308,6 +308,29 @@ After a deploy, run `BACKEND_URL=https://<service>.onrender.com node backend/scr
 └── render.yaml         Render Blueprint for the backend
 ```
 
+## Feature status
+
+| Req | Status | Notes |
+|---|---|---|
+| M1 Discovery note | Done | [docs/discovery.md](docs/discovery.md) |
+| M2 TMS integration | Done | Retries with backoff, rate limit, pagination, `Idempotency-Key`, read-back after a lost response |
+| M3 Conversation agent | Done | Right opening per failure reason, replies in the customer's language, read-back before write, one reminder, polite close on refusal or abuse |
+| M4 Write-back and timeline | Done | Reattempt, address, payment mode, RTO, opt-out. Per-shipment timeline |
+| M5 Ops console | Done | Inbox with filters, conversation view, human takeover, metrics |
+| M6 Safety | Done | PII masked in prompts and logs, no refund or discount promises, STOP opts out |
+| G1 Eval harness | Done | `npm run eval` on the 300 samples, with cost per rescued shipment |
+| G2 Brand config | Done | Tone, allowed actions, languages per brand |
+| Bonus: pincode check | Done | Checked before any address write |
+| Bonus: Hindi and Tamil script | Done | Native-script replies |
+| Bonus: voice call | Simulated in the browser (live). Real Twilio call needs a purchased number | See Known limits |
+
+Last live check: `node backend/scripts/e2eLive.js https://dellivery-rescueai.onrender.com` passed all five scenarios (English reschedule, Hinglish address, Hindi prepaid, Tamil refusal to RTO, STOP).
+
+## AI usage log
+
+| Tool | Used for | What I did myself |
+|---|---|---|
+| `<EDIT: tool names you used, e.g. Kiro, Claude, ChatGPT>` | `<EDIT: e.g. first drafts of the TMS client, tests, UI, docs>` | `<EDIT: what you reviewed, rewrote, tested and decided>` |
 ## Known limits
 
 - The customer channel is a web chat. The message contract is channel-neutral, so the WhatsApp Business API needs a sender adapter and approved templates, not a redesign.
@@ -324,3 +347,4 @@ After a deploy, run `BACKEND_URL=https://<service>.onrender.com node backend/scr
 | [ARCHITECTURE.md](ARCHITECTURE.md) | Components, request flow, data model, reliability, trade-offs |
 | [BRAND.md](BRAND.md) | Brand tokens and UI rules |
 | [data/](data) | Original brief and sample data |
+
