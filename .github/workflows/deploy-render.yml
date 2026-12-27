@@ -1,0 +1,41 @@
+# Deploys the backend to Render on every push to main that changes the backend.
+#
+# Why this exists: Render's own "auto-deploy on commit" depends on its GitHub connection, which can
+# silently stop working (for example after a repository is renamed or moved). A deploy hook does not.
+#
+# Setup (one time):
+#   1. Render dashboard > your service > Settings > Deploy Hook > copy the URL.
+#   2. GitHub > this repository > Settings > Secrets and variables > Actions > New repository secret
+#      Name: RENDER_DEPLOY_HOOK   Value: the URL from step 1.
+# Until the secret exists this workflow does nothing and passes.
+
+name: Deploy backend to Render
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'backend/**'
+      - 'render.yaml'
+  workflow_dispatch:
+
+concurrency:
+  group: render-deploy
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Trigger Render deploy hook
+        env:
+          HOOK: ${{ secrets.RENDER_DEPLOY_HOOK }}
+        run: |
+          if [ -z "$HOOK" ]; then
+            echo "RENDER_DEPLOY_HOOK is not set, so nothing was triggered. See the comments at the top of this file."
+            exit 0
+          fi
+          # Never print the URL: it is a credential.
+          status=$(curl -sS -o /dev/null -w '%{http_code}' -X POST "$HOOK")
+          echo "Render responded with HTTP $status"
+          if [ "$status" -lt 200 ] || [ "$status" -ge 300 ]; then exit 1; fi
