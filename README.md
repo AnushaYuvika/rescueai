@@ -39,7 +39,9 @@ TMS (poll + webhook) -> NDR feed -> conversation engine -> customer chat (WhatsA
 | `/quality` | Eval results on the 300 sample conversations, safety summary |
 | `/chat/:id?token=` | The customer's chat (no login) |
 
-The console asks for the ops key on a login screen. It is kept in the browser tab only and never compiled into the bundle.
+**Login.** Anyone can press **Continue as demo user**. It issues a signed 12-hour session (HMAC, no ops key needed), limited to 40 new conversations and 6 feed syncs per hour, and 30 sessions per IP per hour. Dellivery staff can open "sign in with the ops key" for unlimited access. Neither credential is compiled into the bundle. Set `DEMO_LOGIN=false` to turn demo access off.
+
+**Simulated voice call (Demo Studio).** Press **Simulate voice call** once a chat is live. The assistant speaks, then the mic opens by itself, like a real call. A live level meter shows the browser is hearing you, and what it recognised appears as you speak. It needs **Chrome or Edge** (speech recognition) and microphone permission. Hindi and Tamil replies are spoken only if the device has that voice installed. Otherwise they show as captions, and the call says so. You can always type or tap a suggested reply. The call goes through the same engine as the chat, so the inbox shows "on call" messages and the timeline records `VOICE_CALL_STARTED` and `VOICE_CALL_ENDED`. "Customer does not pick up" sends the conversation to the ops team. The real Twilio call (`VOICE_CALL_ENABLED`) is optional.
 
 If the backend is on a sleeping free Render instance, every page shows a **"The server is waking up"** banner with a timer, and requests retry automatically until it answers.
 
@@ -71,7 +73,8 @@ Open the console, paste your `OPS_API_KEY`, then go to **Demo Studio**.
 |---|---|---|
 | `MONGODB_URI` | yes | |
 | `TMS_BASE_URL`, `TMS_API_KEY` | yes | Key for the console, polling and demos. Eval requests bring their own. |
-| `OPS_API_KEY` | yes | Shared key for the ops console |
+| `OPS_API_KEY` | yes | Staff key for the ops console (full access) |
+| `DEMO_LOGIN` | no | `true` by default. `false` disables the "Continue as demo user" login |
 | `APP_SECRET` | yes | Encrypts stored per-conversation TMS keys and phone numbers |
 | `ENABLE_EVAL_ENDPOINTS` | for tests | `true` (default) enables the eval hooks, `false` disables them |
 | `LLM_API_KEY` | no | Groq. Fallback classifier only. Works without it. |
@@ -99,7 +102,7 @@ Eval conversations use the caller's TMS key (stored encrypted), are never remind
 
 ```bash
 cd backend
-npm test            # 45 tests: TMS client (flaky mock), NLU, dialog, full engine on in-memory Mongo
+npm test            # 54 tests: TMS client (flaky mock), NLU, dialog, auth, full engine on in-memory Mongo
 npm run eval        # replays the 300 sample conversations, writes eval/report.json
 npm run eval:llm    # same, with the LLM fallback enabled
 BACKEND_URL=http://localhost:5000 node scripts/e2eLive.js   # real backend + real TMS sandbox, 5 scenarios

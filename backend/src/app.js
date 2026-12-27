@@ -1,7 +1,7 @@
 const express = require('express');
 const cors = require('cors');
 const mongoose = require('mongoose');
-const { requireOpsKey } = require('./middleware/ops.Auth');
+const { requireOpsKey, demoLogin } = require('./middleware/ops.Auth');
 const ops = require('./controllers/ops.controller');
 const evalCtl = require('./controllers/eval.controller');
 const chat = require('./controllers/chat.controller');
@@ -24,7 +24,7 @@ app.use(
       ) return cb(null, true);
       return cb(null, false);
     },
-    allowedHeaders: ['Content-Type', 'Authorization', 'x-ops-api-key'],
+    allowedHeaders: ['Content-Type', 'Authorization', 'x-ops-api-key', 'x-demo-token'],
   }),
 );
 app.use(express.json({ limit: '100kb' }));
@@ -34,6 +34,9 @@ app.use(express.urlencoded({ extended: false })); // Twilio voice callbacks are 
 app.get('/api/health', (req, res) =>
   res.json({ success: true, message: 'Dellivery RescueAI API is healthy', db: mongoose.connection.readyState === 1 ? 'up' : 'down', uptimeSeconds: Math.round(process.uptime()) }),
 );
+
+// Demo login for judges and trials: a signed, expiring, rate-limited session (no ops key needed)
+app.post('/api/auth/demo', demoLogin);
 
 // Customer channel (WhatsApp-style web chat, token in the link)
 app.get('/api/chat/:id', chat.getChat);
@@ -100,4 +103,5 @@ app.use((err, req, res, next) => {
 });
 
 module.exports = app;
+
 

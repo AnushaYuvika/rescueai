@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
-import { ops } from '../lib/api';
+import { ops, isDemo } from '../lib/api';
 import { usePoll } from '../hooks/usePoll';
 import { Icon } from './ui';
 import WakeBanner from './WakeBanner';
@@ -45,6 +45,7 @@ export default function Shell({ onLogout }) {
             <Icon name="Radio" size={14} />
             <span><b>{m?.active ?? 0}</b> live chats</span>
           </div>
+          {isDemo() && <div className="demo-chip"><Icon name="Sparkles" size={13} /> Demo session</div>}
           <button className="btn ghost sm full" onClick={onLogout}><Icon name="LogOut" size={14} /> Sign out</button>
         </div>
       </aside>
@@ -52,4 +53,5 @@ export default function Shell({ onLogout }) {
     </div>
   );
 }
+
 

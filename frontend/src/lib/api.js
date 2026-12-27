@@ -4,14 +4,23 @@ import { setPhase, bumpAttempt, getStatus } from './status';
 const base = (import.meta.env.VITE_API_URL || '').replace(/\/+$/, '');
 const KEY_STORE = 'rescueai.opsKey';
 
+const DEMO_STORE = 'rescueai.demoToken';
 export const getOpsKey = () => sessionStorage.getItem(KEY_STORE) || '';
 export const setOpsKey = (k) => (k ? sessionStorage.setItem(KEY_STORE, k) : sessionStorage.removeItem(KEY_STORE));
+const getDemoToken = () => sessionStorage.getItem(DEMO_STORE) || '';
+export const isAuthed = () => Boolean(getOpsKey() || getDemoToken());
+export const isDemo = () => !getOpsKey() && Boolean(getDemoToken());
+export const logout = () => { sessionStorage.removeItem(KEY_STORE); sessionStorage.removeItem(DEMO_STORE); };
 
 export const api = axios.create({ baseURL: base, timeout: 70000 });
 
 api.interceptors.request.use((cfg) => {
-  const key = getOpsKey();
-  if (key && cfg.url?.startsWith('/api/ops')) cfg.headers['x-ops-api-key'] = key;
+  if (cfg.url?.startsWith('/api/ops')) {
+    const key = getOpsKey();
+    const demo = getDemoToken();
+    if (key) cfg.headers['x-ops-api-key'] = key;
+    else if (demo) cfg.headers['x-demo-token'] = demo;
+  }
   return cfg;
 });
 
@@ -41,7 +50,7 @@ api.interceptors.response.use(
       setPhase('down');
     }
     if (status === 401 && cfg?.url?.startsWith('/api/ops')) {
-      setOpsKey('');
+      logout();
       window.dispatchEvent(new Event('rescueai:logout'));
     }
     return Promise.reject(error);
@@ -62,6 +71,12 @@ export async function pingHealth(timeout = 6000) {
 }
 
 // ---- endpoints ----------------------------------------------------------------------------------
+/** Judges and trials: a signed 12-hour session, no ops key needed. */
+export async function startDemoSession() {
+  const r = await api.post('/api/auth/demo');
+  sessionStorage.setItem(DEMO_STORE, r.data.token);
+}
+
 export const ops = {
   ping: () => api.get('/api/ops/ping'),
   metrics: (params) => api.get('/api/ops/metrics', { params }).then((r) => r.data.data),
@@ -90,4 +105,5 @@ export const chatApi = {
   get: (id, token, after) => api.get(`/api/chat/${id}`, { params: { token, after } }).then((r) => r.data),
   send: (id, token, text) => api.post(`/api/chat/${id}/messages`, { token, text }).then((r) => r.data),
 };
+
 

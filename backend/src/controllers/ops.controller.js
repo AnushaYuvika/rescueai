@@ -11,6 +11,7 @@ const { getTmsClient } = require('../tms/client');
 const { getBrandConfig, setBrandOverride, ALL_ACTIONS, ALL_LANGS } = require('../agent/brands');
 const { usage: llmUsage } = require('../agent/llm');
 const voice = require('../agent/voiceScript');
+const { quota } = require('../middleware/ops.Auth');
 const { decrypt } = require('../lib/crypto');
 const { maskPhone } = require('../lib/pii');
 const log = require('../lib/log');
@@ -203,11 +204,13 @@ const listNdrs = wrap(async (req, res) => {
 });
 
 const syncFeed = wrap(async (req, res) => {
+  if (!quota(req, 'sync', 6)) return bad(res, 'Demo limit reached for syncing. The feed is already loaded, or try again in an hour.', 429);
   const r = await syncNdrs({ maxPages: Number(req.body?.maxPages) || 40 });
   res.json({ success: true, ...r });
 });
 
 const contact = wrap(async (req, res) => {
+  if (!quota(req, 'conversations', 40)) return bad(res, 'Demo limit reached (40 conversations per hour). Try again later.', 429);
   if (!validId(req.params.id)) return bad(res, 'Invalid NDR id');
   const doc = await Ndr.findById(req.params.id);
   if (!doc) return bad(res, 'NDR not found', 404);
@@ -218,6 +221,7 @@ const contact = wrap(async (req, res) => {
 
 /** Demo Studio: create a fresh NDR in the sandbox and open a conversation for it. */
 const demoStart = wrap(async (req, res) => {
+  if (!quota(req, 'conversations', 40)) return bad(res, 'Demo limit reached (40 conversations per hour). Try again later.', 429);
   const { reason_code: reason, language, customer_name: name } = req.body || {};
   const reasons = ['CUSTOMER_NOT_REACHABLE', 'ADDRESS_ISSUE', 'COD_NOT_READY', 'CUSTOMER_REFUSED', 'FUTURE_DELIVERY_REQUESTED'];
   if (!reasons.includes(reason)) return bad(res, `reason_code must be one of ${reasons.join(', ')}`);
@@ -374,12 +378,13 @@ const voiceEnd = wrap(async (req, res) => {
   if (noAnswer && conv.status === 'ACTIVE') await engine.escalateNoReply(await Conversation.findById(conv._id));
   res.json({ success: true, escalated: noAnswer && conv.status === 'ACTIVE' });
 });
-const ping = (req, res) => res.json({ success: true });
+const ping = (req, res) => res.json({ success: true, role: req.auth?.role || 'admin' });
 
 module.exports = {
   listConversations, getConversation, getShipmentTimeline, takeover, reply, release, resolve, remindNow, escalateNow,
   listNdrs, syncFeed, contact, demoStart, metrics, listBrands, updateBrand, evalReport, writes, ping, voiceStart, voiceTurn, voiceEnd,
 };
+
 
 
 

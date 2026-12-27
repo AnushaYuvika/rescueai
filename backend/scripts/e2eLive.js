@@ -10,7 +10,15 @@ const post = async (url, body, headers = {}) => {
   if (!r.ok) throw new Error(`${url} -> ${r.status} ${JSON.stringify(j)}`);
   return j;
 };
-const get = async (url, key) => (await fetch(url, { headers: { Authorization: `Bearer ${key}` } })).json();
+// The sandbox returns random 500s and 429s. Retry reads the same way the product's client does.
+const get = async (url, key) => {
+  for (let i = 0; i < 8; i += 1) {
+    const r = await fetch(url, { headers: { Authorization: `Bearer ${key}` } });
+    if (r.ok) return r.json();
+    await new Promise((res) => setTimeout(res, r.status === 429 ? 2000 : 400 * (i + 1)));
+  }
+  throw new Error(`GET ${url} kept failing`);
+};
 
 const ist = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
 const addDays = (d, n) => { const x = new Date(`${d}T00:00:00Z`); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };
@@ -49,3 +57,4 @@ const scenarios = [
   console.log(failed ? `\n${failed} scenario(s) failed` : '\nAll live scenarios passed');
   process.exit(failed ? 1 : 0);
 })().catch((e) => { console.error('E2E error:', e.message); process.exit(1); });
+

@@ -34,4 +34,34 @@ function randomToken(bytes = 16) {
   return crypto.randomBytes(bytes).toString('hex');
 }
 
-module.exports = { encrypt, decrypt, sha256, randomToken };
+
+// ---- signed, expiring tokens (demo login) --------------------------------------------------------
+const b64u = (buf) => Buffer.from(buf).toString('base64url');
+
+function mac(body) {
+  return crypto.createHmac('sha256', secret()).update(body).digest('base64url');
+}
+
+/** Signs a small payload. Not encrypted: do not put anything private in it. */
+function signToken(payload, ttlMs) {
+  const body = b64u(JSON.stringify({ ...payload, exp: Date.now() + ttlMs }));
+  return `${body}.${mac(body)}`;
+}
+
+/** @returns {object|null} the payload, or null if the token is forged, malformed or expired */
+function verifyToken(token) {
+  if (typeof token !== 'string' || token.length > 600) return null;
+  const [body, sig] = token.split('.');
+  if (!body || !sig) return null;
+  const expected = Buffer.from(mac(body));
+  const given = Buffer.from(sig);
+  if (expected.length !== given.length || !crypto.timingSafeEqual(expected, given)) return null;
+  try {
+    const payload = JSON.parse(Buffer.from(body, 'base64url').toString('utf8'));
+    return payload.exp > Date.now() ? payload : null;
+  } catch {
+    return null;
+  }
+}
+module.exports = { encrypt, decrypt, sha256, randomToken, signToken, verifyToken };
+

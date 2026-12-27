@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { ICONS } from '../lib/icons';
 import { OUTCOMES, REASONS, STATUSES } from '../lib/format';
 import { ToastCtx } from '../hooks/useToast';
@@ -104,7 +105,7 @@ export function Confirm({ open, title, text, confirmLabel = 'Confirm', tone = 'p
     return () => window.removeEventListener('keydown', onKey);
   }, [open, onCancel]);
   if (!open) return null;
-  return (
+  return createPortal(
     <div className="modal-back fade-in" onClick={onCancel}>
       <div className="modal pop-in" role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()}>
         <h3>{title}</h3>
@@ -118,8 +119,10 @@ export function Confirm({ open, title, text, confirmLabel = 'Confirm', tone = 'p
           </button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
+
 
 
