@@ -69,7 +69,7 @@ export default function WakeBanner() {
     const elapsed = Math.max(0, Math.floor((now - since) / 1000));
     const pct = Math.min(95, (elapsed / 60) * 100);
     return (
-      <div className="wake waking slide-down" role="status" aria-live="polite">
+      <div className="wake waking" role="status" aria-live="polite">
         <div className="wake-row">
           <span className="wake-spin"><Icon name="Server" size={18} /></span>
           <div>
@@ -86,7 +86,7 @@ export default function WakeBanner() {
   }
   if (phase === 'down') {
     return (
-      <div className="wake down slide-down" role="alert">
+      <div className="wake down" role="alert">
         <div className="wake-row">
           <Icon name="ServerOff" size={18} />
           <div>
@@ -100,7 +100,7 @@ export default function WakeBanner() {
   }
   if (showReady) {
     return (
-      <div className="wake ready slide-down" role="status">
+      <div className="wake ready" role="status">
         <div className="wake-row">
           <Icon name="CircleCheck" size={18} />
           <strong>Server is awake and ready</strong>
@@ -110,4 +110,5 @@ export default function WakeBanner() {
   }
   return null;
 }
+
 

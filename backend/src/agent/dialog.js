@@ -43,12 +43,12 @@ function normalizeLanguage(value) {
 function buildOpening({ ndr, language, brandCfg }) {
   const lang = brandCfg.languages.includes(language) ? language : brandCfg.languages[0] || 'English';
   const key = `open_${REASON_KEY[ndr.reason] || 'generic'}`;
-  const parts = [
-    greeting(lang, brandCfg.tone, ndr.name),
+  // Greeting on its own line, so the sentence after the comma does not start with a capital mid-line.
+  const body = [
     t(lang, 'intro', { brand: ndr.brand || 'your', awb: ndr.awb }),
     t(lang, key.replace('open_undefined', 'open_generic'), { amount: ndr.amount }),
-  ];
-  return { text: parts.filter(Boolean).join(' '), language: lang };
+  ].join(' ');
+  return { text: [greeting(lang, brandCfg.tone, ndr.name), body].filter(Boolean).join('\n'), language: lang };
 }
 
 const promptFor = (lang, reason) => t(lang, PROMPT_KEY[reason] || 'ask_date_slot');
@@ -347,6 +347,7 @@ async function step(ctx) {
   /** Customer said YES to the proposal: perform the TMS write. */
   async function confirmAndWrite() {
     const s = state.slots;
+    events.push({ type: 'CUSTOMER_CONFIRMED', detail: 'Customer confirmed the read-back' });
     try {
       if (goal === 'RESCHEDULE') {
         await tms.write('reattempt', { date: s.date, slot: s.slot, note: 'Confirmed by customer on chat' }, `${ctx.convId}:reattempt:${s.date}:${s.slot}`);
@@ -399,3 +400,5 @@ async function step(ctx) {
 }
 
 module.exports = { step, newState, buildOpening, normalizeLanguage };
+
+

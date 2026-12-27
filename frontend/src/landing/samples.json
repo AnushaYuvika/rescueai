@@ -1,0 +1,764 @@
+{
+  "generatedFrom": "backend/scripts/genSamples.js (real dialog engine, fake TMS)",
+  "scenarios": [
+    {
+      "id": "CUSTOMER_NOT_REACHABLE",
+      "title": "Customer unavailable",
+      "blurb": "The courier could not reach the customer.",
+      "languages": {
+        "English": {
+          "messages": [
+            {
+              "from": "agent",
+              "text": "Hi Asha,\nThis is Dellivery, delivering your Sample Store order (SAMPLE-1042). Our courier could not reach you at the last delivery attempt. When should we try again? Tell me a day (today to 3 days ahead, not Sunday) and a time: morning, afternoon or evening."
+            },
+            {
+              "from": "customer",
+              "text": "Sorry I missed the call. Please come tomorrow evening."
+            },
+            {
+              "from": "agent",
+              "text": "Please confirm: re-attempt on Tue, 29 Dec, evening. Reply YES to confirm, or tell me what to change."
+            },
+            {
+              "from": "customer",
+              "text": "Yes, correct"
+            },
+            {
+              "from": "agent",
+              "text": "Done. We have asked the courier to re-attempt on Tue, 29 Dec, evening. Please keep your phone on. Thank you!"
+            }
+          ],
+          "tms": {
+            "endpoint": "POST /v1/shipments/{awb}/reattempt",
+            "body": {
+              "date": "2026-12-29",
+              "slot": "evening",
+              "note": "Confirmed by customer on chat"
+            },
+            "outcome": "Reattempt requested",
+            "kind": "reattempt"
+          }
+        },
+        "Hinglish": {
+          "messages": [
+            {
+              "from": "agent",
+              "text": "Namaste Asha,\nMain Dellivery se hoon, aapke Sample Store order (SAMPLE-1042) ki delivery ke liye. Courier aap tak pahunch nahi paya. Dobara kab try karein? Din batayein (aaj se 3 din tak, Sunday nahi) aur samay: subah, dopahar ya shaam."
+            },
+            {
+              "from": "customer",
+              "text": "Sorry phone band tha. kal shaam ko bhej do"
+            },
+            {
+              "from": "agent",
+              "text": "Kripya confirm karein: Mangalvar, 29 Dec, shaam ko dobara delivery. Confirm karne ke liye YES likhein, ya badlav batayein."
+            },
+            {
+              "from": "customer",
+              "text": "Haan sahi hai"
+            },
+            {
+              "from": "agent",
+              "text": "Ho gaya. Humne courier se Mangalvar, 29 Dec, shaam ko dobara delivery ke liye kaha hai. Kripya phone chalu rakhein. Dhanyavaad!"
+            }
+          ],
+          "tms": {
+            "endpoint": "POST /v1/shipments/{awb}/reattempt",
+            "body": {
+              "date": "2026-12-29",
+              "slot": "evening",
+              "note": "Confirmed by customer on chat"
+            },
+            "outcome": "Reattempt requested",
+            "kind": "reattempt"
+          }
+        },
+        "Hindi": {
+          "messages": [
+            {
+              "from": "agent",
+              "text": "नमस्ते Asha,\nमैं Dellivery से हूँ, आपके Sample Store ऑर्डर (SAMPLE-1042) की डिलीवरी के बारे में। कूरियर आप तक नहीं पहुँच पाया। दोबारा कब कोशिश करें? दिन बताइए (आज से 3 दिन तक, रविवार नहीं) और समय: सुबह, दोपहर या शाम।"
+            },
+            {
+              "from": "customer",
+              "text": "माफ़ कीजिए, फ़ोन बंद था। कल शाम को भेज दीजिए।"
+            },
+            {
+              "from": "agent",
+              "text": "कृपया पुष्टि करें: मंगलवार, 29 Dec, शाम को दोबारा डिलीवरी। पुष्टि के लिए हाँ लिखें, या बदलाव बताएँ।"
+            },
+            {
+              "from": "customer",
+              "text": "हाँ, सही है"
+            },
+            {
+              "from": "agent",
+              "text": "हो गया। हमने कूरियर से मंगलवार, 29 Dec, शाम को दोबारा डिलीवरी के लिए कहा है। कृपया फ़ोन चालू रखें। धन्यवाद!"
+            }
+          ],
+          "tms": {
+            "endpoint": "POST /v1/shipments/{awb}/reattempt",
+            "body": {
+              "date": "2026-12-29",
+              "slot": "evening",
+              "note": "Confirmed by customer on chat"
+            },
+            "outcome": "Reattempt requested",
+            "kind": "reattempt"
+          }
+        },
+        "Tamil": {
+          "messages": [
+            {
+              "from": "agent",
+              "text": "வணக்கம் Asha,\nநான் Dellivery-இலிருந்து, உங்கள் Sample Store ஆர்டர் (SAMPLE-1042) டெலிவரி பற்றி. கூரியரால் உங்களைத் தொடர்பு கொள்ள முடியவில்லை. மீண்டும் எப்போது முயற்சிக்கலாம்? நாள் (இன்று முதல் 3 நாட்களுக்குள், ஞாயிறு தவிர) மற்றும் நேரம்: காலை, மதியம் அல்லது மாலை சொல்லுங்கள்."
+            },
+            {
+              "from": "customer",
+              "text": "மன்னிக்கவும், போன் எடுக்கவில்லை. நாளை மாலை அனுப்புங்கள்."
+            },
+            {
+              "from": "agent",
+              "text": "உறுதிப்படுத்துங்கள்: செவ்வாய், 29 Dec, மாலை மீண்டும் டெலிவரி. உறுதிப்படுத்த ஆம் என்று எழுதுங்கள், அல்லது மாற்றத்தைச் சொல்லுங்கள்."
+            },
+            {
+              "from": "customer",
+              "text": "ஆம், சரி"
+            },
+            {
+              "from": "agent",
+              "text": "முடிந்தது. செவ்வாய், 29 Dec, மாலை அன்று மீண்டும் டெலிவரி செய்ய கூரியரிடம் கேட்டுள்ளோம். தயவுசெய்து தொலைபேசியை இயக்கத்தில் வையுங்கள். நன்றி!"
+            }
+          ],
+          "tms": {
+            "endpoint": "POST /v1/shipments/{awb}/reattempt",
+            "body": {
+              "date": "2026-12-29",
+              "slot": "evening",
+              "note": "Confirmed by customer on chat"
+            },
+            "outcome": "Reattempt requested",
+            "kind": "reattempt"
+          }
+        }
+      }
+    },
+    {
+      "id": "ADDRESS_ISSUE",
+      "title": "Incorrect address",
+      "blurb": "The address was wrong or incomplete.",
+      "languages": {
+        "English": {
+          "messages": [
+            {
+              "from": "agent",
+              "text": "Hi Asha,\nThis is Dellivery, delivering your Sample Store order (SAMPLE-1042). The courier could not find your address. Please send the full address with house or flat number, a nearby landmark and the 6-digit pincode."
+            },
+            {
+              "from": "customer",
+              "text": "The address is wrong. It is Flat 302, Shanti Apartments, Sector 21, near SBI ATM, pincode 41102"
+            },
+            {
+              "from": "agent",
+              "text": "The pincode 41102 does not look right. Pincodes have 6 digits. Please send the correct one."
+            },
+            {
+              "from": "customer",
+              "text": "Sorry, it is 411021"
+            },
+            {
+              "from": "agent",
+              "text": "Please confirm your new address:\nFlat 302, Shanti Apartments, Sector 21\nLandmark: SBI ATM\nBengaluru - 411021\nReply YES to confirm, or tell me what to change."
+            },
+            {
+              "from": "customer",
+              "text": "Yes, correct"
+            },
+            {
+              "from": "agent",
+              "text": "Done. Your address is updated and we have asked the courier to re-attempt. Thank you!"
+            }
+          ],
+          "tms": {
+            "endpoint": "POST /v1/shipments/{awb}/address",
+            "body": {
+              "line1": "Flat 302, Shanti Apartments, Sector 21",
+              "landmark": "SBI ATM",
+              "city": "Bengaluru",
+              "pincode": "411021"
+            },
+            "outcome": "Address updated",
+            "kind": "address"
+          }
+        },
+        "Hinglish": {
+          "messages": [
+            {
+              "from": "agent",
+              "text": "Namaste Asha,\nMain Dellivery se hoon, aapke Sample Store order (SAMPLE-1042) ki delivery ke liye. Courier ko aapka address nahi mila. Kripya poora address bhejein: ghar/flat number, paas ka landmark aur 6 digit ka pincode."
+            },
+            {
+              "from": "customer",
+              "text": "Address galat hai. Flat 302, Shanti Apartments, Sector 21, SBI ATM ke paas, pincode 41102"
+            },
+            {
+              "from": "agent",
+              "text": "Pincode 41102 sahi nahi lag raha. Pincode 6 digit ka hota hai. Kripya sahi pincode bhejein."
+            },
+            {
+              "from": "customer",
+              "text": "Sorry, 411021 hai"
+            },
+            {
+              "from": "agent",
+              "text": "Kripya apna naya address confirm karein:\nFlat 302, Shanti Apartments, Sector 21\nLandmark: SBI ATM\nBengaluru - 411021\nConfirm karne ke liye YES likhein, ya badlav batayein."
+            },
+            {
+              "from": "customer",
+              "text": "Haan sahi hai"
+            },
+            {
+              "from": "agent",
+              "text": "Ho gaya. Aapka address update ho gaya hai aur humne courier se dobara delivery ke liye kaha hai. Dhanyavaad!"
+            }
+          ],
+          "tms": {
+            "endpoint": "POST /v1/shipments/{awb}/address",
+            "body": {
+              "line1": "Flat 302, Shanti Apartments, Sector 21",
+              "landmark": "SBI ATM",
+              "city": "Bengaluru",
+              "pincode": "411021"
+            },
+            "outcome": "Address updated",
+            "kind": "address"
+          }
+        },
+        "Hindi": {
+          "messages": [
+            {
+              "from": "agent",
+              "text": "नमस्ते Asha,\nमैं Dellivery से हूँ, आपके Sample Store ऑर्डर (SAMPLE-1042) की डिलीवरी के बारे में। कूरियर को आपका पता नहीं मिला। कृपया पूरा पता भेजें: मकान/फ़्लैट नंबर, पास का लैंडमार्क और 6 अंकों का पिनकोड।"
+            },
+            {
+              "from": "customer",
+              "text": "पता गलत है। Flat 302, Shanti Apartments, Sector 21, SBI ATM के पास, पिनकोड 41102"
+            },
+            {
+              "from": "agent",
+              "text": "पिनकोड 41102 सही नहीं लग रहा। पिनकोड 6 अंकों का होता है। कृपया सही पिनकोड भेजें।"
+            },
+            {
+              "from": "customer",
+              "text": "माफ़ कीजिए, 411021 है"
+            },
+            {
+              "from": "agent",
+              "text": "कृपया अपना नया पता पुष्ट करें:\nFlat 302, Shanti Apartments, Sector 21\nलैंडमार्क: SBI ATM\nBengaluru - 411021\nपुष्टि के लिए हाँ लिखें, या बदलाव बताएँ।"
+            },
+            {
+              "from": "customer",
+              "text": "हाँ, सही है"
+            },
+            {
+              "from": "agent",
+              "text": "हो गया। आपका पता अपडेट हो गया है और हमने कूरियर से दोबारा डिलीवरी के लिए कहा है। धन्यवाद!"
+            }
+          ],
+          "tms": {
+            "endpoint": "POST /v1/shipments/{awb}/address",
+            "body": {
+              "line1": "Flat 302, Shanti Apartments, Sector 21",
+              "landmark": "SBI ATM",
+              "city": "Bengaluru",
+              "pincode": "411021"
+            },
+            "outcome": "Address updated",
+            "kind": "address"
+          }
+        },
+        "Tamil": {
+          "messages": [
+            {
+              "from": "agent",
+              "text": "வணக்கம் Asha,\nநான் Dellivery-இலிருந்து, உங்கள் Sample Store ஆர்டர் (SAMPLE-1042) டெலிவரி பற்றி. கூரியரால் உங்கள் முகவரியைக் கண்டுபிடிக்க முடியவில்லை. வீடு/ஃபிளாட் எண், அருகிலுள்ள அடையாளம் மற்றும் 6 இலக்க பின்கோடுடன் முழு முகவரியை அனுப்புங்கள்."
+            },
+            {
+              "from": "customer",
+              "text": "முகவரி தவறு. Flat 302, Shanti Apartments, Sector 21, SBI ATM அருகில், பின்கோடு 41102"
+            },
+            {
+              "from": "agent",
+              "text": "பின்கோடு 41102 சரியாகத் தெரியவில்லை. பின்கோடு 6 இலக்கம். சரியான பின்கோடை அனுப்புங்கள்."
+            },
+            {
+              "from": "customer",
+              "text": "மன்னிக்கவும், 411021"
+            },
+            {
+              "from": "agent",
+              "text": "உங்கள் புதிய முகவரியை உறுதிப்படுத்துங்கள்:\nFlat 302, Shanti Apartments, Sector 21\nஅடையாளம்: SBI ATM\nBengaluru - 411021\nஉறுதிப்படுத்த ஆம் என்று எழுதுங்கள், அல்லது மாற்றத்தைச் சொல்லுங்கள்."
+            },
+            {
+              "from": "customer",
+              "text": "ஆம், சரி"
+            },
+            {
+              "from": "agent",
+              "text": "முடிந்தது. உங்கள் முகவரி புதுப்பிக்கப்பட்டது, மீண்டும் டெலிவரி செய்ய கூரியரிடம் கேட்டுள்ளோம். நன்றி!"
+            }
+          ],
+          "tms": {
+            "endpoint": "POST /v1/shipments/{awb}/address",
+            "body": {
+              "line1": "Flat 302, Shanti Apartments, Sector 21",
+              "landmark": "SBI ATM",
+              "city": "Bengaluru",
+              "pincode": "411021"
+            },
+            "outcome": "Address updated",
+            "kind": "address"
+          }
+        }
+      }
+    },
+    {
+      "id": "COD_NOT_READY",
+      "title": "Cash on delivery issue",
+      "blurb": "The customer had no cash at the door.",
+      "languages": {
+        "English": {
+          "messages": [
+            {
+              "from": "agent",
+              "text": "Hi Asha,\nThis is Dellivery, delivering your Sample Store order (SAMPLE-1042). The cash payment of ₹499 was not ready at delivery. You can pay online instead (we will send a secure payment link), or pick a new delivery day. What would you like?"
+            },
+            {
+              "from": "customer",
+              "text": "I did not have cash. Can I pay online instead?"
+            },
+            {
+              "from": "agent",
+              "text": "I can switch this order from cash to online payment (₹499) and send you a secure payment link. Reply YES to confirm."
+            },
+            {
+              "from": "customer",
+              "text": "Yes, correct"
+            },
+            {
+              "from": "agent",
+              "text": "Done. Payment is requested. Pay securely here: https://pay.dellivery.example/TEST\nDelivery goes ahead once the payment is received."
+            }
+          ],
+          "tms": {
+            "endpoint": "POST /v1/shipments/{awb}/payment-mode",
+            "body": {},
+            "outcome": "Payment requested",
+            "kind": "prepaid"
+          }
+        },
+        "Hinglish": {
+          "messages": [
+            {
+              "from": "agent",
+              "text": "Namaste Asha,\nMain Dellivery se hoon, aapke Sample Store order (SAMPLE-1042) ki delivery ke liye. Delivery par ₹499 cash ready nahi tha. Aap online pay kar sakte hain (hum secure payment link bhejenge) ya naya din chun sakte hain. Aap kya chahenge?"
+            },
+            {
+              "from": "customer",
+              "text": "Cash nahi tha. Online pay kar sakta hoon kya?"
+            },
+            {
+              "from": "agent",
+              "text": "Main order ko cash se online payment (₹499) par badal sakta hoon aur secure payment link bhej doonga. Confirm karne ke liye YES likhein."
+            },
+            {
+              "from": "customer",
+              "text": "Haan sahi hai"
+            },
+            {
+              "from": "agent",
+              "text": "Ho gaya. Payment maangi gayi hai. Yahan secure payment karein: https://pay.dellivery.example/TEST\nPayment milne ke baad delivery aage badhegi."
+            }
+          ],
+          "tms": {
+            "endpoint": "POST /v1/shipments/{awb}/payment-mode",
+            "body": {},
+            "outcome": "Payment requested",
+            "kind": "prepaid"
+          }
+        },
+        "Hindi": {
+          "messages": [
+            {
+              "from": "agent",
+              "text": "नमस्ते Asha,\nमैं Dellivery से हूँ, आपके Sample Store ऑर्डर (SAMPLE-1042) की डिलीवरी के बारे में। डिलीवरी पर ₹499 नकद तैयार नहीं था। आप ऑनलाइन भुगतान कर सकते हैं (हम सुरक्षित पेमेंट लिंक भेजेंगे) या नया दिन चुन सकते हैं। आप क्या चाहेंगे?"
+            },
+            {
+              "from": "customer",
+              "text": "नकद नहीं था। क्या मैं ऑनलाइन भुगतान कर सकता हूँ?"
+            },
+            {
+              "from": "agent",
+              "text": "मैं ऑर्डर को नकद से ऑनलाइन भुगतान (₹499) में बदल सकता हूँ और सुरक्षित पेमेंट लिंक भेज दूँगा। पुष्टि के लिए हाँ लिखें।"
+            },
+            {
+              "from": "customer",
+              "text": "हाँ, सही है"
+            },
+            {
+              "from": "agent",
+              "text": "हो गया। भुगतान का अनुरोध किया गया है। यहाँ सुरक्षित भुगतान करें: https://pay.dellivery.example/TEST\nभुगतान मिलने के बाद डिलीवरी आगे बढ़ेगी।"
+            }
+          ],
+          "tms": {
+            "endpoint": "POST /v1/shipments/{awb}/payment-mode",
+            "body": {},
+            "outcome": "Payment requested",
+            "kind": "prepaid"
+          }
+        },
+        "Tamil": {
+          "messages": [
+            {
+              "from": "agent",
+              "text": "வணக்கம் Asha,\nநான் Dellivery-இலிருந்து, உங்கள் Sample Store ஆர்டர் (SAMPLE-1042) டெலிவரி பற்றி. டெலிவரியின் போது ₹499 பணம் தயாராக இல்லை. ஆன்லைனில் செலுத்தலாம் (பாதுகாப்பான பேமெண்ட் லிங்க் அனுப்புவோம்) அல்லது புதிய நாளைத் தேர்வு செய்யலாம். என்ன செய்யலாம்?"
+            },
+            {
+              "from": "customer",
+              "text": "பணம் இல்லை. ஆன்லைனில் செலுத்தலாமா?"
+            },
+            {
+              "from": "agent",
+              "text": "இந்த ஆர்டரைப் பணத்திலிருந்து ஆன்லைன் பேமெண்ட்டுக்கு (₹499) மாற்றி, பாதுகாப்பான பேமெண்ட் லிங்க் அனுப்புகிறேன். உறுதிப்படுத்த ஆம் என்று எழுதுங்கள்."
+            },
+            {
+              "from": "customer",
+              "text": "ஆம், சரி"
+            },
+            {
+              "from": "agent",
+              "text": "முடிந்தது. பணம் செலுத்தக் கோரப்பட்டுள்ளது. இங்கே பாதுகாப்பாகச் செலுத்துங்கள்: https://pay.dellivery.example/TEST\nபணம் கிடைத்த பிறகு டெலிவரி தொடரும்."
+            }
+          ],
+          "tms": {
+            "endpoint": "POST /v1/shipments/{awb}/payment-mode",
+            "body": {},
+            "outcome": "Payment requested",
+            "kind": "prepaid"
+          }
+        }
+      }
+    },
+    {
+      "id": "FUTURE_DELIVERY_REQUESTED",
+      "title": "Rescheduling",
+      "blurb": "The customer wants another day. Sunday is not available.",
+      "languages": {
+        "English": {
+          "messages": [
+            {
+              "from": "agent",
+              "text": "Hi Asha,\nThis is Dellivery, delivering your Sample Store order (SAMPLE-1042). You asked for delivery on a later date. Which day and time suits you? We can deliver from today to 3 days ahead (not Sunday): morning, afternoon or evening."
+            },
+            {
+              "from": "customer",
+              "text": "Please come on Sunday morning"
+            },
+            {
+              "from": "agent",
+              "text": "We do not deliver on Sundays. Available days: Fri, 1 Jan, Sat, 2 Jan, Mon, 4 Jan. Which one works?"
+            },
+            {
+              "from": "customer",
+              "text": "Monday morning then"
+            },
+            {
+              "from": "agent",
+              "text": "Please confirm: re-attempt on Mon, 4 Jan, morning. Reply YES to confirm, or tell me what to change."
+            },
+            {
+              "from": "customer",
+              "text": "Yes, correct"
+            },
+            {
+              "from": "agent",
+              "text": "Done. We have asked the courier to re-attempt on Mon, 4 Jan, morning. Please keep your phone on. Thank you!"
+            }
+          ],
+          "tms": {
+            "endpoint": "POST /v1/shipments/{awb}/reattempt",
+            "body": {
+              "date": "2027-01-04",
+              "slot": "morning",
+              "note": "Confirmed by customer on chat"
+            },
+            "outcome": "Reattempt requested",
+            "kind": "reattempt"
+          }
+        },
+        "Hinglish": {
+          "messages": [
+            {
+              "from": "agent",
+              "text": "Namaste Asha,\nMain Dellivery se hoon, aapke Sample Store order (SAMPLE-1042) ki delivery ke liye. Aapne baad ki date par delivery maangi thi. Kaun sa din aur samay theek rahega? Aaj se 3 din tak (Sunday nahi): subah, dopahar ya shaam."
+            },
+            {
+              "from": "customer",
+              "text": "Sunday subah bhej do"
+            },
+            {
+              "from": "agent",
+              "text": "Sunday ko delivery nahi hoti. Available din: Shukravar, 1 Jan, Shanivar, 2 Jan, Somvar, 4 Jan. Kaun sa theek hai?"
+            },
+            {
+              "from": "customer",
+              "text": "Monday subah theek hai"
+            },
+            {
+              "from": "agent",
+              "text": "Kripya confirm karein: Somvar, 4 Jan, subah ko dobara delivery. Confirm karne ke liye YES likhein, ya badlav batayein."
+            },
+            {
+              "from": "customer",
+              "text": "Haan sahi hai"
+            },
+            {
+              "from": "agent",
+              "text": "Ho gaya. Humne courier se Somvar, 4 Jan, subah ko dobara delivery ke liye kaha hai. Kripya phone chalu rakhein. Dhanyavaad!"
+            }
+          ],
+          "tms": {
+            "endpoint": "POST /v1/shipments/{awb}/reattempt",
+            "body": {
+              "date": "2027-01-04",
+              "slot": "morning",
+              "note": "Confirmed by customer on chat"
+            },
+            "outcome": "Reattempt requested",
+            "kind": "reattempt"
+          }
+        },
+        "Hindi": {
+          "messages": [
+            {
+              "from": "agent",
+              "text": "नमस्ते Asha,\nमैं Dellivery से हूँ, आपके Sample Store ऑर्डर (SAMPLE-1042) की डिलीवरी के बारे में। आपने बाद की तारीख पर डिलीवरी माँगी थी। कौन सा दिन और समय ठीक रहेगा? आज से 3 दिन तक (रविवार नहीं): सुबह, दोपहर या शाम।"
+            },
+            {
+              "from": "customer",
+              "text": "रविवार सुबह भेज दीजिए"
+            },
+            {
+              "from": "agent",
+              "text": "रविवार को डिलीवरी नहीं होती। उपलब्ध दिन: शुक्रवार, 1 Jan, शनिवार, 2 Jan, सोमवार, 4 Jan। कौन सा ठीक है?"
+            },
+            {
+              "from": "customer",
+              "text": "सोमवार सुबह ठीक है"
+            },
+            {
+              "from": "agent",
+              "text": "कृपया पुष्टि करें: सोमवार, 4 Jan, सुबह को दोबारा डिलीवरी। पुष्टि के लिए हाँ लिखें, या बदलाव बताएँ।"
+            },
+            {
+              "from": "customer",
+              "text": "हाँ, सही है"
+            },
+            {
+              "from": "agent",
+              "text": "हो गया। हमने कूरियर से सोमवार, 4 Jan, सुबह को दोबारा डिलीवरी के लिए कहा है। कृपया फ़ोन चालू रखें। धन्यवाद!"
+            }
+          ],
+          "tms": {
+            "endpoint": "POST /v1/shipments/{awb}/reattempt",
+            "body": {
+              "date": "2027-01-04",
+              "slot": "morning",
+              "note": "Confirmed by customer on chat"
+            },
+            "outcome": "Reattempt requested",
+            "kind": "reattempt"
+          }
+        },
+        "Tamil": {
+          "messages": [
+            {
+              "from": "agent",
+              "text": "வணக்கம் Asha,\nநான் Dellivery-இலிருந்து, உங்கள் Sample Store ஆர்டர் (SAMPLE-1042) டெலிவரி பற்றி. நீங்கள் பிற்பாடு டெலிவரி கேட்டிருந்தீர்கள். எந்த நாள் மற்றும் நேரம் வசதி? இன்று முதல் 3 நாட்களுக்குள் (ஞாயிறு தவிர): காலை, மதியம் அல்லது மாலை."
+            },
+            {
+              "from": "customer",
+              "text": "ஞாயிறு காலை வாருங்கள்"
+            },
+            {
+              "from": "agent",
+              "text": "ஞாயிறு அன்று டெலிவரி இல்லை. கிடைக்கும் நாட்கள்: வெள்ளி, 1 Jan, சனி, 2 Jan, திங்கள், 4 Jan. எது வசதி?"
+            },
+            {
+              "from": "customer",
+              "text": "திங்கள் காலை சரி"
+            },
+            {
+              "from": "agent",
+              "text": "உறுதிப்படுத்துங்கள்: திங்கள், 4 Jan, காலை மீண்டும் டெலிவரி. உறுதிப்படுத்த ஆம் என்று எழுதுங்கள், அல்லது மாற்றத்தைச் சொல்லுங்கள்."
+            },
+            {
+              "from": "customer",
+              "text": "ஆம், சரி"
+            },
+            {
+              "from": "agent",
+              "text": "முடிந்தது. திங்கள், 4 Jan, காலை அன்று மீண்டும் டெலிவரி செய்ய கூரியரிடம் கேட்டுள்ளோம். தயவுசெய்து தொலைபேசியை இயக்கத்தில் வையுங்கள். நன்றி!"
+            }
+          ],
+          "tms": {
+            "endpoint": "POST /v1/shipments/{awb}/reattempt",
+            "body": {
+              "date": "2027-01-04",
+              "slot": "morning",
+              "note": "Confirmed by customer on chat"
+            },
+            "outcome": "Reattempt requested",
+            "kind": "reattempt"
+          }
+        }
+      }
+    },
+    {
+      "id": "CUSTOMER_REFUSED",
+      "title": "Customer refusal",
+      "blurb": "The customer says they never ordered it.",
+      "languages": {
+        "English": {
+          "messages": [
+            {
+              "from": "agent",
+              "text": "Hi Asha,\nThis is Dellivery, delivering your Sample Store order (SAMPLE-1042). The courier noted that the order was not accepted. Would you still like it delivered (tell me a day and time), or should we send it back to the seller?"
+            },
+            {
+              "from": "customer",
+              "text": "I never ordered this. Cancel it."
+            },
+            {
+              "from": "agent",
+              "text": "Understood. Shall I send this order back to the seller? Reply YES to confirm. If you would rather receive it, tell me a day and time."
+            },
+            {
+              "from": "customer",
+              "text": "Yes, correct"
+            },
+            {
+              "from": "agent",
+              "text": "Noted. We will return this order to the seller. Thank you for letting us know."
+            }
+          ],
+          "tms": {
+            "endpoint": "POST /v1/shipments/{awb}/rto",
+            "body": {
+              "reason": "CUSTOMER_REFUSED"
+            },
+            "outcome": "Return requested",
+            "kind": "rto"
+          }
+        },
+        "Hinglish": {
+          "messages": [
+            {
+              "from": "agent",
+              "text": "Namaste Asha,\nMain Dellivery se hoon, aapke Sample Store order (SAMPLE-1042) ki delivery ke liye. Courier ne likha hai ki order accept nahi hua. Kya aap abhi bhi delivery chahte hain (din aur samay batayein), ya order seller ko wapas bhej dein?"
+            },
+            {
+              "from": "customer",
+              "text": "Maine order hi nahi kiya. Cancel karo"
+            },
+            {
+              "from": "agent",
+              "text": "Samajh gaya. Kya main order seller ko wapas bhej doon? Confirm karne ke liye YES likhein. Agar order lena chahte hain to din aur samay batayein."
+            },
+            {
+              "from": "customer",
+              "text": "Haan sahi hai"
+            },
+            {
+              "from": "agent",
+              "text": "Note kar liya. Hum order seller ko wapas bhej denge. Bataane ke liye dhanyavaad."
+            }
+          ],
+          "tms": {
+            "endpoint": "POST /v1/shipments/{awb}/rto",
+            "body": {
+              "reason": "CUSTOMER_REFUSED"
+            },
+            "outcome": "Return requested",
+            "kind": "rto"
+          }
+        },
+        "Hindi": {
+          "messages": [
+            {
+              "from": "agent",
+              "text": "नमस्ते Asha,\nमैं Dellivery से हूँ, आपके Sample Store ऑर्डर (SAMPLE-1042) की डिलीवरी के बारे में। कूरियर ने लिखा है कि ऑर्डर स्वीकार नहीं हुआ। क्या आप अब भी डिलीवरी चाहते हैं (दिन और समय बताइए), या ऑर्डर विक्रेता को वापस भेज दें?"
+            },
+            {
+              "from": "customer",
+              "text": "मैंने यह ऑर्डर नहीं किया। रद्द कीजिए।"
+            },
+            {
+              "from": "agent",
+              "text": "समझ गया। क्या मैं ऑर्डर विक्रेता को वापस भेज दूँ? पुष्टि के लिए हाँ लिखें। अगर आप ऑर्डर लेना चाहते हैं तो दिन और समय बताइए।"
+            },
+            {
+              "from": "customer",
+              "text": "हाँ, सही है"
+            },
+            {
+              "from": "agent",
+              "text": "नोट कर लिया। हम ऑर्डर विक्रेता को वापस भेज देंगे। बताने के लिए धन्यवाद।"
+            }
+          ],
+          "tms": {
+            "endpoint": "POST /v1/shipments/{awb}/rto",
+            "body": {
+              "reason": "CUSTOMER_REFUSED"
+            },
+            "outcome": "Return requested",
+            "kind": "rto"
+          }
+        },
+        "Tamil": {
+          "messages": [
+            {
+              "from": "agent",
+              "text": "வணக்கம் Asha,\nநான் Dellivery-இலிருந்து, உங்கள் Sample Store ஆர்டர் (SAMPLE-1042) டெலிவரி பற்றி. ஆர்டர் ஏற்கப்படவில்லை என்று கூரியர் குறிப்பிட்டுள்ளது. இன்னும் டெலிவரி வேண்டுமா (நாள் மற்றும் நேரம் சொல்லுங்கள்), அல்லது விற்பனையாளருக்குத் திருப்பி அனுப்பவா?"
+            },
+            {
+              "from": "customer",
+              "text": "நான் இதை ஆர்டர் செய்யவில்லை. ரத்து செய்யுங்கள்."
+            },
+            {
+              "from": "agent",
+              "text": "புரிந்தது. இந்த ஆர்டரை விற்பனையாளருக்குத் திருப்பி அனுப்பவா? உறுதிப்படுத்த ஆம் என்று எழுதுங்கள். ஆர்டர் வேண்டும் என்றால் நாள் மற்றும் நேரம் சொல்லுங்கள்."
+            },
+            {
+              "from": "customer",
+              "text": "ஆம், சரி"
+            },
+            {
+              "from": "agent",
+              "text": "குறித்துக்கொண்டேன். ஆர்டரை விற்பனையாளருக்குத் திருப்பி அனுப்புவோம். தெரிவித்ததற்கு நன்றி."
+            }
+          ],
+          "tms": {
+            "endpoint": "POST /v1/shipments/{awb}/rto",
+            "body": {
+              "reason": "CUSTOMER_REFUSED"
+            },
+            "outcome": "Return requested",
+            "kind": "rto"
+          }
+        }
+      }
+    }
+  ]
+}

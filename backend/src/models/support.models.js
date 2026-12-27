@@ -72,5 +72,7 @@ module.exports = {
   WriteLog: mongoose.model('WriteLog', writeLogSchema),
   OptOut: mongoose.model('OptOut', optOutSchema),
   BrandConfig: mongoose.model('BrandConfig', brandConfigSchema),
-  Ndr: mongoose.model('Ndr', ndrSchema),
+  // Own collection name: the pre-rewrite app left an 'ndrs' collection with a unique index on ndrId alone.
+  Ndr: mongoose.model('Ndr', ndrSchema, 'ndr_feed'),
 };
+

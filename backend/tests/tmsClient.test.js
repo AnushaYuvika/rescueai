@@ -6,6 +6,9 @@ const { addDays, istDate } = require('../src/lib/time');
 
 process.env.LOG_LEVEL = 'silent';
 
+// Drop keep-alive sockets before closing so the test process can exit by itself.
+const closeServer = (s) => { s.closeAllConnections?.(); s.close(); };
+
 async function setup(opts, clientOpts = {}) {
   const mock = createMockTms(opts);
   const { server, url } = await mock.start();
@@ -20,7 +23,7 @@ test('retries 5xx with the same request and succeeds', async () => {
   const ndr = await client.getNdrByAwb('A1');
   assert.equal(ndr.awb, 'A1');
   assert.ok(client.stats.retries > 0, 'expected at least one retry');
-  server.close();
+  closeServer(server);
 });
 
 test('lost response on a write does not double-book (same Idempotency-Key on retry)', async () => {
@@ -35,7 +38,7 @@ test('lost response on a write does not double-book (same Idempotency-Key on ret
   assert.equal(mock.state.writeCalls, 5);
   const events = mock.state.shipments.get('A2').timeline.filter((t) => t.event === 'REATTEMPT_SCHEDULED');
   assert.equal(events.length, 5);
-  server.close();
+  closeServer(server);
 });
 
 test('one logical write retried many times creates exactly one timeline event', async () => {
@@ -46,7 +49,7 @@ test('one logical write retried many times creates exactly one timeline event', 
   await client.reattempt('A3', { date, slot: 'evening' }, { idempotencyKey: 'conv1:reattempt' }); // replay
   const events = mock.state.shipments.get('A3').timeline.filter((t) => t.event === 'REATTEMPT_SCHEDULED');
   assert.equal(events.length, 1);
-  server.close();
+  closeServer(server);
 });
 
 test('walks every page (pagination) without duplicates', async () => {
@@ -55,7 +58,7 @@ test('walks every page (pagination) without duplicates', async () => {
   const all = await client.listAllNdrs({ perPage: 50 });
   assert.equal(all.length, 120);
   assert.equal(new Set(all.map((n) => n.awb)).size, 120);
-  server.close();
+  closeServer(server);
 });
 
 test('honours 429 Retry-After instead of failing', async () => {
@@ -63,7 +66,7 @@ test('honours 429 Retry-After instead of failing', async () => {
   mock.addNdr({ awb: 'R1' });
   for (let i = 0; i < 6; i += 1) await client.getShipment('R1');
   assert.ok(client.stats.rateLimited > 0);
-  server.close();
+  closeServer(server);
 });
 
 test('client limiter never sends more than 30 requests in any 60s window', async () => {
@@ -91,7 +94,7 @@ test('POST without a key is sent with a generated Idempotency-Key and retried sa
   mock.addNdr({ awb: 'A4' });
   await client.optOut('A4', {});
   assert.equal(mock.state.writeCalls, 1);
-  server.close();
+  closeServer(server);
 });
 
 test('a 422 from the TMS is surfaced, not retried', async () => {
@@ -99,6 +102,7 @@ test('a 422 from the TMS is surfaced, not retried', async () => {
   mock.addNdr({ awb: 'A5' });
   await assert.rejects(() => client.updateAddress('A5', { line1: 'x', landmark: 'y', city: 'z', pincode: '41102' }), (e) => e.status === 422 && e.code === 'BAD_PINCODE');
   assert.equal(client.stats.retries, 0);
-  server.close();
+  closeServer(server);
 });
+
 

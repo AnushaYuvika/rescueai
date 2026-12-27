@@ -6,13 +6,16 @@ export const REASONS = {
   FUTURE_DELIVERY_REQUESTED: { label: 'Later delivery', icon: 'CalendarClock', hint: 'Customer asked for another day' },
 };
 
+// Language rule from the brand: say "Reattempt requested" until the carrier confirms delivery, and
+// distinguish a payment that was requested from one that was received. Status colour is always
+// paired with text.
 export const OUTCOMES = {
-  RESCHEDULED: { label: 'Re-attempt booked', tone: 'good' },
-  ADDRESS_UPDATED: { label: 'Address fixed', tone: 'good' },
-  PREPAID_SWITCHED: { label: 'Switched to prepaid', tone: 'good' },
-  RTO_CONFIRMED: { label: 'RTO confirmed', tone: 'bad' },
+  RESCHEDULED: { label: 'Reattempt requested', tone: 'good' },
+  ADDRESS_UPDATED: { label: 'Address updated', tone: 'good' },
+  PREPAID_SWITCHED: { label: 'Payment requested', tone: 'good' },
+  RTO_CONFIRMED: { label: 'Return requested', tone: 'info' },
   OPTED_OUT: { label: 'Opted out', tone: 'muted' },
-  CLOSED_ABUSE: { label: 'Closed (abusive)', tone: 'warn' },
+  CLOSED_ABUSE: { label: 'Closed politely', tone: 'muted' },
   NO_REPLY_ESCALATED: { label: 'No reply', tone: 'warn' },
   HUMAN_RESOLVED: { label: 'Resolved by team', tone: 'good' },
 };
@@ -22,9 +25,8 @@ export const STATUSES = {
   RESOLVED: { label: 'Resolved', tone: 'good' },
   HANDED_OFF: { label: 'With team', tone: 'warn' },
   OPTED_OUT: { label: 'Opted out', tone: 'muted' },
-  CLOSED: { label: 'Closed', tone: 'bad' },
+  CLOSED: { label: 'Closed', tone: 'muted' },
 };
-
 export const LANGUAGES = [
   { id: 'English', code: 'en', label: 'English', sample: 'Hello' },
   { id: 'Hinglish', code: 'hinglish', label: 'Hinglish', sample: 'Namaste' },
@@ -34,13 +36,14 @@ export const LANGUAGES = [
 
 export const TIMELINE_META = {
   NDR_RECEIVED: { label: 'Delivery failed', tone: 'bad', icon: 'PackageX' },
-  CONVERSATION_STARTED: { label: 'Conversation started', tone: 'info', icon: 'MessageCircle' },
+  CONVERSATION_STARTED: { label: 'Customer contacted', tone: 'info', icon: 'MessageCircle' },
   MESSAGE_IN: { label: 'Customer replied', tone: 'muted', icon: 'CornerDownLeft' },
   MESSAGE_OUT: { label: 'Assistant replied', tone: 'muted', icon: 'Bot' },
-  INTENT: { label: 'Intent understood', tone: 'info', icon: 'Sparkles' },
-  PROPOSAL: { label: 'Read back for confirmation', tone: 'info', icon: 'ListChecks' },
-  TMS_WRITE_OK: { label: 'Written to TMS', tone: 'good', icon: 'DatabaseZap' },
-  TMS_WRITE_FAILED: { label: 'TMS write failed', tone: 'bad', icon: 'TriangleAlert' },
+  INTENT: { label: 'Request understood', tone: 'info', icon: 'Sparkles' },
+  PROPOSAL: { label: 'Read back to customer', tone: 'info', icon: 'ListChecks' },
+  CUSTOMER_CONFIRMED: { label: 'Customer confirmed', tone: 'good', icon: 'CircleCheck' },
+  TMS_WRITE_OK: { label: 'Transport system updated', tone: 'good', icon: 'DatabaseZap' },
+  TMS_WRITE_FAILED: { label: 'Transport system update failed', tone: 'bad', icon: 'TriangleAlert' },
   REMINDER_SENT: { label: 'Reminder sent', tone: 'warn', icon: 'BellRing' },
   ESCALATED: { label: 'Sent to ops team', tone: 'warn', icon: 'ArrowUpRight' },
   HANDOFF: { label: 'Handed to team', tone: 'warn', icon: 'UserRoundCog' },
@@ -51,17 +54,16 @@ export const TIMELINE_META = {
   VOICE_CALL_ENDED: { label: 'Call ended', tone: 'muted', icon: 'PhoneOff' },
   RESOLVED: { label: 'Resolved', tone: 'good', icon: 'CircleCheck' },
   OPTED_OUT: { label: 'Customer opted out', tone: 'muted', icon: 'BellOff' },
-  CLOSED_ABUSE: { label: 'Closed politely', tone: 'warn', icon: 'ShieldAlert' },
+  CLOSED_ABUSE: { label: 'Closed politely', tone: 'muted', icon: 'ShieldAlert' },
   PINCODE_UNSERVICEABLE: { label: 'Pincode not serviceable', tone: 'warn', icon: 'MapPinOff' },
   PINCODE_CHECK_SKIPPED: { label: 'Pincode check skipped', tone: 'warn', icon: 'MapPinOff' },
   DELIVERY_FAILED: { label: 'Delivery failed', tone: 'bad', icon: 'PackageX' },
-  REATTEMPT_SCHEDULED: { label: 'Re-attempt scheduled', tone: 'good', icon: 'CalendarCheck' },
+  REATTEMPT_SCHEDULED: { label: 'Reattempt requested', tone: 'good', icon: 'CalendarCheck' },
   ADDRESS_UPDATED: { label: 'Address updated', tone: 'good', icon: 'MapPinCheck' },
-  PAYMENT_LINK_SENT: { label: 'Payment link sent', tone: 'good', icon: 'Link' },
-  RTO_CONFIRMED: { label: 'RTO confirmed', tone: 'bad', icon: 'Undo2' },
-  CUSTOMER_OPTED_OUT: { label: 'Opted out in TMS', tone: 'muted', icon: 'BellOff' },
+  PAYMENT_LINK_SENT: { label: 'Payment requested', tone: 'good', icon: 'Link' },
+  RTO_CONFIRMED: { label: 'Return confirmed', tone: 'info', icon: 'Undo2' },
+  CUSTOMER_OPTED_OUT: { label: 'Opted out in transport system', tone: 'muted', icon: 'BellOff' },
 };
-
 export const timelineMeta = (type) =>
   TIMELINE_META[type] || { label: String(type || 'Event').replace(/_/g, ' ').toLowerCase().replace(/^\w/, (c) => c.toUpperCase()), tone: 'muted', icon: 'Dot' };
 
@@ -89,3 +91,11 @@ export function fmtMinutes(m) {
 
 export const inr = (n) => (n === null || n === undefined ? '–' : `₹${Number(n).toLocaleString('en-IN', { maximumFractionDigits: 2 })}`);
 
+
+
+/** Language tag for a piece of text, so browsers pick the right font and line height for Hindi and Tamil. */
+export function scriptLang(text = '') {
+  if (/[\u0B80-\u0BFF]/.test(text)) return 'ta';
+  if (/[\u0900-\u097F]/.test(text)) return 'hi';
+  return undefined;
+}

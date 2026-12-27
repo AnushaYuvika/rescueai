@@ -1,0 +1,63 @@
+/* RescueAI design tokens. Every screen reads from here; see BRAND.md. */
+:root {
+  /* Brand */
+  --orange: #fa5021;          /* Delivery Orange: the mark, route cues, focus ring */
+  --orange-deep: #df4013;     /* Deep Orange: large italic accents */
+  --orange-ink: #b83210;      /* Orange that passes AA for small text on paper and white */
+  --orange-tint: #fff0ea;
+  --orange-line: #f6c9b8;
+
+  /* Neutrals (warm) */
+  --paper: #f8f7f2;           /* Warm Ivory: page background */
+  --paper-2: #f1efe8;         /* sunken areas, table headers */
+  --paper-3: #e9e7de;
+  --surface: #ffffff;
+  --ink: #20211f;             /* Charcoal */
+  --ink-2: #575954;           /* Secondary text */
+  --ink-3: #6b6d66;           /* Hints, placeholders (4.9:1 on white) */
+  --ink-hover: #433f39;
+  --line: #e2e0d7;
+  --line-strong: #cfcdc3;
+
+  /* Semantic states: always paired with text, never colour alone */
+  --good: #24633f;  --good-bg: #e6f1ea;  --good-line: #bdd8c6;
+  --warn: #7f5300;  --warn-bg: #fbf0d6;  --warn-line: #e8c985;
+  --bad: #a8261c;   --bad-bg: #fbe9e6;   --bad-line: #efbdb6;
+  --info: #3b4452;  --info-bg: #eceef0;  --info-line: #cdd2d8;
+
+  /* Type */
+  --font-sans: 'Geist Variable', 'Noto Sans Devanagari Variable', 'Noto Sans Tamil Variable', system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
+  --font-serif: 'Instrument Serif', Georgia, 'Times New Roman', serif;
+  --font-mono: ui-monospace, 'SFMono-Regular', 'Cascadia Mono', Menlo, Consolas, monospace;
+  --fs-2xs: 11px; --fs-xs: 12px; --fs-sm: 13px; --fs-base: 14px; --fs-md: 15px;
+  --fs-lg: 17px; --fs-xl: 21px; --fs-2xl: 28px; --fs-3xl: 36px;
+
+  /* Space (4px base) */
+  --s-1: 4px; --s-2: 8px; --s-3: 12px; --s-4: 16px; --s-5: 20px; --s-6: 24px;
+  --s-8: 32px; --s-10: 40px; --s-12: 48px; --s-16: 64px; --s-20: 80px;
+
+  /* Radii: restrained */
+  --r-xs: 4px; --r-sm: 6px; --r-md: 8px; --r-lg: 12px; --r-xl: 16px; --r-full: 999px;
+
+  /* Elevation */
+  --sh-1: 0 1px 2px rgba(32, 33, 31, 0.06);
+  --sh-2: 0 6px 16px -4px rgba(32, 33, 31, 0.1), 0 1px 2px rgba(32, 33, 31, 0.06);
+  --sh-3: 0 24px 48px -16px rgba(32, 33, 31, 0.28), 0 2px 6px rgba(32, 33, 31, 0.08);
+
+  /* Motion */
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --dur-1: 120ms; --dur-2: 200ms; --dur-3: 360ms;
+
+  /* Layout */
+  --sidebar-w: 248px;
+  --page-max: 1320px;
+  --header-h: 64px;
+
+  /* Layers */
+  --z-sticky: 20; --z-nav: 40; --z-banner: 60; --z-modal: 80; --z-toast: 100;
+
+  color-scheme: light;
+}
+
+/* Breakpoints (used in @media, listed here as the single reference):
+   sm 480 | md 768 | lg 1024 | xl 1280 | 2xl 1536 */

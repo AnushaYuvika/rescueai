@@ -45,6 +45,8 @@ async function getChat(req, res) {
     success: true,
     chat: {
       brand: conv.ndr?.brand,
+      reasonCode: conv.ndr?.reasonCode,
+      outcome: conv.outcome,
       awb: conv.awb,
       language: conv.language,
       status: conv.status,

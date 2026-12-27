@@ -14,7 +14,11 @@ test.before(async () => {
   await new Promise((r) => { server = app.listen(0, '127.0.0.1', r); });
   base = `http://127.0.0.1:${server.address().port}`;
 });
-test.after(() => server.close());
+// Close keep-alive connections from fetch first, then wait for the server, so the runner can exit cleanly.
+test.after(async () => {
+  server.closeAllConnections?.();
+  await new Promise((resolve) => server.close(resolve));
+});
 
 const ping = (headers = {}) => fetch(`${base}/api/ops/ping`, { headers });
 const login = () => fetch(`${base}/api/auth/demo`, { method: 'POST' });

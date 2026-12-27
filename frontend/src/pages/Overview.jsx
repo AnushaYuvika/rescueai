@@ -1,50 +1,119 @@
 import { Link, useNavigate } from 'react-router-dom';
-import { Bar, BarChart, Cell, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { ops } from '../lib/api';
-import { usePoll, useCountUp } from '../hooks/usePoll';
-import { OUTCOMES, REASONS, fmtMinutes, inr, timeAgo } from '../lib/format';
+import { usePoll } from '../hooks/usePoll';
+import { usePageTitle } from '../hooks/usePageTitle';
+import { OUTCOMES, fmtMinutes, inr, timeAgo } from '../lib/format';
 import { Icon, Skeleton, ErrorNote, Empty, ReasonChip } from '../components/ui';
 
-const TONE = { good: '#34d399', bad: '#f87171', warn: '#fbbf24', muted: '#94a3b8', info: '#60a5fa' };
+const TONE_VAR = { good: 'var(--good)', info: 'var(--info)', warn: '#c28a1a', muted: 'var(--ink-3)', bad: 'var(--bad)' };
 
-function Kpi({ icon, label, value, format = (v) => Math.round(v).toLocaleString('en-IN'), sub, tone = 'info', target, delay = 0 }) {
-  const n = typeof value === 'number' ? value : null;
-  const shown = useCountUp(n ?? 0);
+function Stat({ label, value, sub, target }) {
   return (
-    <div className={`kpi tone-${tone} rise`} style={{ animationDelay: `${delay}ms` }}>
-      <div className="kpi-icon"><Icon name={icon} size={18} /></div>
-      <div className="kpi-label">{label}</div>
-      <div className="kpi-value">{n === null ? '–' : format(shown)}</div>
-      {sub && <div className="kpi-sub">{sub}</div>}
-      {target && <div className="kpi-target">{target}</div>}
+    <div className="stat">
+      <div className="stat-label">{label}</div>
+      <div className="stat-value">{value}</div>
+      {sub && <div className="stat-sub">{sub}</div>}
+      {target && (
+        <div className="stat-target" title={target.text}>
+          <div className="meter"><i style={{ width: `${Math.min(100, Math.max(2, target.pct))}%` }} className={target.pct > 100 ? 'over' : ''} /></div>
+          <span>{target.text}</span>
+        </div>
+      )}
     </div>
   );
 }
 
 function Funnel({ m }) {
   const steps = [
-    { label: 'Contacted', v: m.contacted, c: '#60a5fa' },
-    { label: 'Replied', v: m.replied, c: '#a78bfa' },
-    { label: 'Resolved', v: m.resolved, c: '#34d399' },
-    { label: 'Rescued', v: m.rescued, c: '#22d3ee' },
+    { label: 'Contacted', v: m.contacted },
+    { label: 'Replied', v: m.replied },
+    { label: 'Resolved', v: m.resolved },
+    { label: 'Recovered', v: m.rescued, accent: true },
   ];
   const max = Math.max(1, m.contacted);
   return (
-    <div className="funnel">
-      {steps.map((s, i) => (
-        <div key={s.label} className="funnel-row">
+    <ol className="funnel" aria-label="Recovery funnel">
+      {steps.map((s) => (
+        <li key={s.label}>
           <span className="funnel-label">{s.label}</span>
-          <div className="funnel-track">
-            <span className="funnel-bar" style={{ width: `${(s.v / max) * 100}%`, background: s.c, animationDelay: `${i * 90}ms` }} />
-          </div>
+          <div className="funnel-track"><i className={s.accent ? 'accent' : ''} style={{ width: `${(s.v / max) * 100}%` }} /></div>
           <span className="funnel-val">{s.v}<small>{m.contacted ? ` · ${Math.round((s.v / max) * 100)}%` : ''}</small></span>
-        </div>
+        </li>
       ))}
-    </div>
+    </ol>
+  );
+}
+
+function Outcomes({ byOutcome }) {
+  const rows = Object.entries(byOutcome).map(([k, v]) => ({ key: k, label: OUTCOMES[k]?.label || k, tone: OUTCOMES[k]?.tone || 'muted', v })).sort((a, b) => b.v - a.v);
+  const total = rows.reduce((s, r) => s + r.v, 0);
+  if (!total) return <p className="muted small">Outcomes appear once a customer confirms or closes a conversation.</p>;
+  return (
+    <>
+      <div className="stackbar" role="img" aria-label={rows.map((r) => `${r.label}: ${r.v}`).join(', ')}>
+        {rows.map((r) => <i key={r.key} style={{ flex: r.v, background: TONE_VAR[r.tone] }} title={`${r.label}: ${r.v}`} />)}
+      </div>
+      <ul className="legend">
+        {rows.map((r) => (
+          <li key={r.key}><i style={{ background: TONE_VAR[r.tone] }} /><span>{r.label}</span><b>{r.v}</b><small>{Math.round((r.v / total) * 100)}%</small></li>
+        ))}
+      </ul>
+    </>
+  );
+}
+
+/** 14-day trend drawn from real conversations. Hidden until at least two days have activity. */
+function Trend({ trend }) {
+  const active = trend.filter((d) => d.contacted > 0).length;
+  if (active < 2) return <p className="muted small">The trend appears after two days with activity. Today so far: {trend.at(-1)?.contacted ?? 0} contacted.</p>;
+  const W = 560, H = 150, PAD = 22, bw = (W - PAD * 2) / trend.length;
+  const max = Math.max(...trend.map((d) => d.contacted), 1);
+  const y = (v) => H - 24 - (v / max) * (H - 44);
+  const label = trend.map((d) => `${d.date}: ${d.contacted} contacted, ${d.recovered} recovered`).join('; ');
+  const short = (d) => new Date(`${d}T00:00:00`).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
+  return (
+    <figure className="trend">
+      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`Contacted and recovered per day. ${label}`}>
+        <line x1={PAD} x2={W - PAD} y1={H - 24} y2={H - 24} stroke="var(--line-strong)" />
+        <line x1={PAD} x2={W - PAD} y1={y(max)} y2={y(max)} stroke="var(--line)" strokeDasharray="3 4" />
+        <text x={PAD} y={y(max) - 5} className="svg-tick">{max}</text>
+        {trend.map((d, i) => {
+          const x = PAD + i * bw + bw * 0.16;
+          const w = bw * 0.68;
+          return (
+            <g key={d.date}>
+              <rect x={x} y={y(d.contacted)} width={w} height={Math.max(0, H - 24 - y(d.contacted))} rx="2" fill="var(--paper-3)" />
+              <rect x={x} y={y(d.recovered)} width={w} height={Math.max(0, H - 24 - y(d.recovered))} rx="2" fill="var(--ink)" />
+              <title>{`${short(d.date)}: ${d.contacted} contacted, ${d.recovered} recovered`}</title>
+            </g>
+          );
+        })}
+        <text x={PAD} y={H - 6} className="svg-tick">{short(trend[0].date)}</text>
+        <text x={W - PAD} y={H - 6} textAnchor="end" className="svg-tick">{short(trend.at(-1).date)}</text>
+      </svg>
+      <figcaption className="trend-key"><span><i style={{ background: 'var(--paper-3)' }} />Contacted</span><span><i style={{ background: 'var(--ink)' }} />Recovered</span></figcaption>
+    </figure>
+  );
+}
+
+function Reasons({ byReason }) {
+  const rows = Object.entries(byReason).map(([k, v]) => ({ k, v })).sort((a, b) => b.v - a.v);
+  const max = Math.max(1, ...rows.map((r) => r.v));
+  return (
+    <ul className="hbars">
+      {rows.map((r) => (
+        <li key={r.k}>
+          <ReasonChip reason={r.k} />
+          <div className="hbar"><i style={{ width: `${(r.v / max) * 100}%` }} /></div>
+          <b>{r.v}</b>
+        </li>
+      ))}
+    </ul>
   );
 }
 
 export default function Overview() {
+  usePageTitle('Overview');
   const nav = useNavigate();
   const { data: m, error, loading, reload } = usePoll(() => ops.metrics(), 5000);
   const { data: attn } = usePoll(() => ops.conversations({ attention: 'true', excludeEval: 'true', limit: 5 }), 6000);
@@ -52,113 +121,107 @@ export default function Overview() {
   if (loading && !m) {
     return (
       <div className="page">
-        <div className="kpis">{[0, 1, 2, 3, 4].map((i) => <Skeleton key={i} h={118} r={16} />)}</div>
-        <Skeleton h={260} r={16} style={{ marginTop: 16 }} />
+        <Skeleton h={34} w={200} style={{ marginBottom: 24 }} />
+        <Skeleton h={120} r={12} />
+        <div className="grid-2" style={{ marginTop: 16 }}><Skeleton h={220} r={12} /><Skeleton h={220} r={12} /></div>
       </div>
     );
   }
   if (error && !m) return <div className="page"><ErrorNote error={error} onRetry={reload} /></div>;
   if (!m) return null;
 
-  const outcomeData = Object.entries(m.byOutcome).map(([k, v]) => ({ name: OUTCOMES[k]?.label || k, value: v, color: TONE[OUTCOMES[k]?.tone] || TONE.muted }));
-  const reasonData = Object.entries(m.byReason).map(([k, v]) => ({ name: REASONS[k]?.label || k, value: v }));
-  const empty = m.contacted === 0;
   const tms = m.integration?.tms || {};
+  const medianPct = m.medianMinutesToResolve === null ? 0 : (m.medianMinutesToResolve / 120) * 100;
+  const costPct = m.cost.perRescuedInr === null ? 0 : (m.cost.perRescuedInr / 10) * 100;
+  const empty = m.contacted === 0;
 
   return (
     <div className="page">
       <div className="page-head">
         <div>
           <h1>Overview</h1>
-          <p className="muted">How many failed deliveries we reached, rescued, and what it cost. Updates every few seconds.</p>
+          <p>Failed deliveries we reached, what customers confirmed, and what it cost. Refreshes every few seconds.</p>
         </div>
-        <Link className="btn primary" to="/studio"><Icon name="Clapperboard" size={15} /> Try it in the Demo Studio</Link>
+        <div className="page-actions">
+          <Link className="btn" to="/app/shipments"><Icon name="PackageX" size={15} /> Failed deliveries</Link>
+          <Link className="btn primary" to="/app/studio"><Icon name="Clapperboard" size={15} /> Open Demo Studio</Link>
+        </div>
       </div>
 
-      <div className="kpis">
-        <Kpi icon="Send" label="Contacted" value={m.contacted} sub={`${m.active} live now`} delay={0} />
-        <Kpi icon="MessageCircleReply" label="Reply rate" value={m.replyRatePct} format={(v) => `${v.toFixed(0)}%`} sub={`${m.replied} replied`} delay={60} tone="info" />
-        <Kpi icon="LifeBuoy" label="Rescued" value={m.rescuedPct} format={(v) => `${v.toFixed(0)}%`} sub={`${m.rescued} shipments saved from RTO`} tone="good" delay={120} />
-        <Kpi icon="Timer" label="Median time to resolve" value={m.medianMinutesToResolve} format={(v) => fmtMinutes(v)} sub="from failed attempt" target="Target: under 2 hours" tone="info" delay={180} />
-        <Kpi icon="IndianRupee" label="Cost per rescued" value={m.cost.perRescuedInr} format={(v) => inr(v)} sub={`${inr(m.cost.totalInr)} total spend`} target="Budget: under ₹10" tone={m.cost.perRescuedInr !== null && m.cost.perRescuedInr > 10 ? 'bad' : 'good'} delay={240} />
-      </div>
+      <section className={`priority ${attn?.data?.length ? 'has-items' : ''} rise`} aria-labelledby="prio">
+        <div className="priority-head">
+          <h2 id="prio"><Icon name={attn?.data?.length ? 'Hand' : 'CircleCheck'} size={16} /> {attn?.data?.length ? `Needs your team (${m.needsAttention})` : 'Nothing is waiting on your team'}</h2>
+          {attn?.data?.length > 0 && <Link className="link-btn" to="/app/inbox?status=attention">Open inbox <Icon name="ChevronRight" size={14} /></Link>}
+        </div>
+        {attn?.data?.length ? (
+          <ul className="priority-list">
+            {attn.data.map((c) => (
+              <li key={c.id}>
+                <button onClick={() => nav(`/app/inbox?c=${c.id}`)}>
+                  <span className="grow"><strong>{c.customerName}</strong> <span className="mono muted">{c.awb}</span></span>
+                  <ReasonChip reason={c.reasonCode} />
+                  <span className="muted small prio-why">{(c.handoffReason || 'needs review').replace(/_/g, ' ').toLowerCase()}</span>
+                  <span className="hint small">{timeAgo(c.lastMessageAt)}</span>
+                  <Icon name="ChevronRight" size={15} />
+                </button>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="muted small">Customers who stay silent after one reminder, ask for a person, or stay unclear after three tries show up here.</p>
+        )}
+      </section>
+
+      <section className="stats rise" aria-label="Key figures" style={{ animationDelay: '60ms' }}>
+        <Stat label="Contacted" value={m.contacted} sub={`${m.active} live now`} />
+        <Stat label="Reply rate" value={`${m.replyRatePct.toFixed(0)}%`} sub={`${m.replied} customers replied`} />
+        <Stat label="Recovered" value={`${m.rescuedPct.toFixed(0)}%`} sub={`${m.rescued} confirmed a fix. The carrier confirms delivery.`} />
+        <Stat label="Median time to resolve" value={fmtMinutes(m.medianMinutesToResolve)} sub="From failed attempt" target={{ pct: medianPct, text: 'Target under 2 hours' }} />
+        <Stat label="Cost per recovered" value={inr(m.cost.perRescuedInr)} sub={`${inr(m.cost.totalInr)} total`} target={{ pct: costPct, text: 'Budget under ₹10' }} />
+      </section>
 
       {empty ? (
-        <Empty icon="Rocket" title="No conversations yet" text="Start one from Shipments, or play both sides in the Demo Studio. Numbers appear here as soon as the first customer replies.">
-          <Link className="btn primary" to="/studio">Open Demo Studio</Link>
-        </Empty>
+        <div className="card" style={{ marginTop: 16 }}>
+          <Empty icon="Rocket" title="No conversations yet" text="Start one from Failed deliveries, or play both sides in the Demo Studio. Figures appear as soon as the first customer replies.">
+            <Link className="btn primary" to="/app/studio">Open Demo Studio</Link>
+          </Empty>
+        </div>
       ) : (
-        <div className="grid2">
-          <section className="card rise" style={{ animationDelay: '120ms' }}>
-            <div className="panel-title"><Icon name="Filter" size={15} /> Funnel</div>
+        <div className="grid-2">
+          <section className="card rise" style={{ animationDelay: '100ms' }}>
+            <h2 className="panel-title"><Icon name="Filter" size={15} /> Recovery funnel</h2>
             <Funnel m={m} />
             <div className="mini-stats">
               <span><b>{m.handedOff}</b> with team</span>
-              <span><b>{m.rtoConfirmed}</b> RTO confirmed</span>
+              <span><b>{m.rtoConfirmed}</b> returns requested</span>
               <span><b>{m.optedOut}</b> opted out</span>
               <span><b>{m.remindersSent}</b> reminders</span>
             </div>
           </section>
-
+          <section className="card rise" style={{ animationDelay: '140ms' }}>
+            <h2 className="panel-title"><Icon name="ChartPie" size={15} /> Outcomes</h2>
+            <Outcomes byOutcome={m.byOutcome} />
+          </section>
           <section className="card rise" style={{ animationDelay: '180ms' }}>
-            <div className="panel-title"><Icon name="ChartPie" size={15} /> Outcomes</div>
-            {outcomeData.length === 0 ? <p className="muted small">No outcomes yet.</p> : (
-              <div className="chart-row">
-                <ResponsiveContainer width="48%" height={190}>
-                  <PieChart>
-                    <Pie data={outcomeData} dataKey="value" nameKey="name" innerRadius={48} outerRadius={78} paddingAngle={3} stroke="none" animationDuration={700}>
-                      {outcomeData.map((d) => <Cell key={d.name} fill={d.color} />)}
-                    </Pie>
-                    <Tooltip contentStyle={{ background: '#0f172a', border: '1px solid #1e293b', borderRadius: 10, color: '#e2e8f0' }} />
-                  </PieChart>
-                </ResponsiveContainer>
-                <ul className="legend">
-                  {outcomeData.map((d) => <li key={d.name}><i style={{ background: d.color }} />{d.name}<b>{d.value}</b></li>)}
-                </ul>
-              </div>
-            )}
+            <h2 className="panel-title"><Icon name="ChartBar" size={15} /> Last 14 days</h2>
+            <Trend trend={m.trend || []} />
           </section>
-
-          <section className="card rise" style={{ animationDelay: '240ms' }}>
-            <div className="panel-title"><Icon name="ChartBar" size={15} /> By failure reason</div>
-            <ResponsiveContainer width="100%" height={200}>
-              <BarChart data={reasonData} layout="vertical" margin={{ left: 10, right: 16 }}>
-                <XAxis type="number" hide allowDecimals={false} />
-                <YAxis type="category" dataKey="name" width={110} tick={{ fill: '#94a3b8', fontSize: 12 }} axisLine={false} tickLine={false} />
-                <Tooltip cursor={{ fill: 'rgba(148,163,184,.08)' }} contentStyle={{ background: '#0f172a', border: '1px solid #1e293b', borderRadius: 10, color: '#e2e8f0' }} />
-                <Bar dataKey="value" radius={[0, 8, 8, 0]} fill="#6366f1" animationDuration={700} />
-              </BarChart>
-            </ResponsiveContainer>
-          </section>
-
-          <section className="card rise" style={{ animationDelay: '300ms' }}>
-            <div className="panel-title"><Icon name="Hand" size={15} /> Needs the team {m.needsAttention > 0 && <span className="unread">{m.needsAttention}</span>}</div>
-            {attn?.data?.length ? (
-              <ul className="attn-list">
-                {attn.data.map((c) => (
-                  <li key={c.id}>
-                    <button onClick={() => nav(`/inbox?c=${c.id}`)}>
-                      <div><strong>{c.customerName}</strong> <span className="mono muted small">{c.awb}</span></div>
-                      <div className="attn-sub"><ReasonChip reason={c.reasonCode} /><span className="muted small">{(c.handoffReason || '').replace(/_/g, ' ').toLowerCase()} · {timeAgo(c.lastMessageAt)}</span></div>
-                      <Icon name="ChevronRight" size={16} />
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            ) : <p className="muted small"><Icon name="PartyPopper" size={14} /> Nothing waiting. Customers who go quiet after one reminder, ask for a person, or confuse the assistant land here.</p>}
+          <section className="card rise" style={{ animationDelay: '220ms' }}>
+            <h2 className="panel-title"><Icon name="ListChecks" size={15} /> By failure reason</h2>
+            <Reasons byReason={m.byReason} />
           </section>
         </div>
       )}
 
-      <section className="card rise health" style={{ animationDelay: '360ms' }}>
-        <div className="panel-title"><Icon name="Activity" size={15} /> Integration health <span className="muted small">· since the last server start</span></div>
-        <div className="health-grid">
-          <div><b>{tms.requests ?? 0}</b><span>TMS requests</span></div>
-          <div><b>{tms.retries ?? 0}</b><span>Retries after 5xx or timeouts</span></div>
-          <div><b>{tms.rateLimited ?? 0}</b><span>429 rate-limit waits</span></div>
-          <div><b>{tms.failures ?? 0}</b><span>Gave up</span></div>
-          <div><b>{m.integration?.llm?.calls ?? 0}</b><span>LLM fallback calls {m.integration?.llm?.enabled ? '' : '(off)'}</span></div>
-        </div>
+      <section className="card health rise" style={{ animationDelay: '260ms' }}>
+        <h2 className="panel-title"><Icon name="Activity" size={15} /> Integration health <span className="hint">since the last server start</span></h2>
+        <dl className="health-grid">
+          <div><dd>{tms.requests ?? 0}</dd><dt>Transport system requests</dt></div>
+          <div><dd>{tms.retries ?? 0}</dd><dt>Retried after errors</dt></div>
+          <div><dd>{tms.rateLimited ?? 0}</dd><dt>Rate-limit waits</dt></div>
+          <div><dd>{tms.failures ?? 0}</dd><dt>Gave up</dt></div>
+          <div><dd>{m.integration?.llm?.calls ?? 0}</dd><dt>AI classifier calls{m.integration?.llm?.enabled ? '' : ' (off)'}</dt></div>
+        </dl>
       </section>
     </div>
   );

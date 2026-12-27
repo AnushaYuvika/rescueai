@@ -129,6 +129,13 @@ function detectLanguage(text) {
 const MONTHS = { jan: 1, january: 1, feb: 2, february: 2, mar: 3, march: 3, apr: 4, april: 4, may: 5, jun: 6, june: 6, jul: 7, july: 7, aug: 8, august: 8, sep: 9, sept: 9, september: 9, oct: 10, october: 10, nov: 11, november: 11, dec: 12, december: 12 };
 const WEEKDAYS = { sunday: 0, sun: 0, ravivar: 0, monday: 1, mon: 1, somvar: 1, tuesday: 2, tue: 2, tues: 2, mangalvar: 2, wednesday: 3, wed: 3, budhvar: 3, thursday: 4, thu: 4, thur: 4, thurs: 4, guruvar: 4, virvar: 4, friday: 5, fri: 5, shukravar: 5, saturday: 6, sat: 6, shanivar: 6 };
 
+// Weekday names in Hindi (Devanagari) and Tamil, plus common Roman spellings
+Object.assign(WEEKDAYS, {
+  itwaar: 0, इतवार: 0, रविवार: 0, सोमवार: 1, मंगलवार: 2, बुधवार: 3, गुरुवार: 4, बृहस्पतिवार: 4, शुक्रवार: 5, शनिवार: 6,
+  ஞாயிறு: 0, ஞாயிற்றுக்கிழமை: 0, திங்கள்: 1, திங்கட்கிழமை: 1, செவ்வாய்: 2, செவ்வாய்க்கிழமை: 2,
+  புதன்: 3, புதன்கிழமை: 3, வியாழன்: 4, வியாழக்கிழமை: 4, வெள்ளி: 5, வெள்ளிக்கிழமை: 5, சனி: 6, சனிக்கிழமை: 6,
+});
+
 const dayAfter = makeMatcher(['day after tomorrow', 'day after', 'overmorrow', 'parso', 'parson', 'parsho', 'परसों', 'परसो', 'நாளை மறுநாள்', 'நாளைமறுநாள்']);
 const tomorrow = makeMatcher(['tomorrow', 'tomorow', 'tmrw', 'tmr', 'kal', 'कल', 'நாளை']);
 const today = makeMatcher(['today', 'todays', 'aaj', 'aj', 'आज', 'இன்று']);

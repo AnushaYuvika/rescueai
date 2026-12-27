@@ -40,6 +40,7 @@ test.before(async () => {
 });
 
 test.after(async () => {
+  tmsServer?.closeAllConnections?.();
   tmsServer?.close();
   await mongoose.disconnect();
   await mongod?.stop();
@@ -73,7 +74,7 @@ test('reschedule: collects, reads back, writes only after YES, and is idempotent
   assert.equal(c.ship().next_attempt, null, 'nothing may be written before the customer confirms');
   const r2 = await c.say('Yes, correct');
   assert.deepEqual(c.ship().next_attempt, { date: wantDate, slot: 'evening' });
-  assert.match(r2, /scheduled/i);
+  assert.match(r2, /re-attempt/i);
   const conv = await c.conv();
   assert.equal(conv.status, 'RESOLVED');
   assert.equal(conv.outcome, 'RESCHEDULED');
@@ -112,11 +113,12 @@ test('lost TMS responses never double-book a re-attempt', async () => {
       const id = String(r.conversation._id);
       await eng.handleCustomerMessage(id, `Deliver ${phrase} afternoon`);
       const reply = await eng.handleCustomerMessage(id, 'Yes, correct');
-      assert.match(reply.messages[0].text, /scheduled|confirm/i);
+      assert.match(reply.messages[0].text, /re-attempt|confirm/i);
       const events = flaky.state.shipments.get(awb).timeline.filter((t) => t.event === 'REATTEMPT_SCHEDULED');
       assert.equal(events.length, 1, `AWB ${awb} must have exactly one re-attempt, got ${events.length}`);
     }
   } finally {
+    server.closeAllConnections?.();
     server.close();
     process.env.TMS_BASE_URL = prevUrl;
     delete process.env.TMS_TIMEOUT_MS;
@@ -328,3 +330,5 @@ test('voice scripts exist in all four languages and use native script', () => {
   assert.equal(voice.locale('Hindi'), 'hi-IN');
   assert.ok(voice.greeting('Hinglish').length > 20 && voice.greeting('English').length > 20);
 });
+
+

@@ -8,6 +8,7 @@ export function usePoll(fn, ms, deps = []) {
   const [data, setData] = useState(null);
   const [error, setError] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [updatedAt, setUpdatedAt] = useState(null);
   const fnRef = useRef(fn);
   useEffect(() => {
     fnRef.current = fn;
@@ -18,6 +19,7 @@ export function usePoll(fn, ms, deps = []) {
     try {
       const d = await fnRef.current();
       setData(d);
+      setUpdatedAt(Date.now());
       setError(null);
     } catch (e) {
       setError(e);
@@ -41,7 +43,7 @@ export function usePoll(fn, ms, deps = []) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ms, load, ...deps]);
 
-  return { data, error, loading, reload: () => load(true), setData };
+  return { data, error, loading, updatedAt, reload: () => load(true), setData };
 }
 
 /** Animated number for KPI cards. */
@@ -63,5 +65,6 @@ export function useCountUp(target, duration = 700) {
   }, [target, duration]);
   return value;
 }
+
 
 

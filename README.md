@@ -29,19 +29,23 @@ TMS (poll + webhook) -> NDR feed -> conversation engine -> customer chat (WhatsA
 
 ## Screens
 
+The brand, tokens and component rules are in [BRAND.md](BRAND.md).
+
 | Route | Purpose |
 |---|---|
-| `/` Overview | Contacted, reply rate, rescued %, median time to resolve, cost per rescued, funnel, outcomes |
-| `/inbox` | Live conversations with filters, full chat, **Take over**, reply as a human, hand back, TMS state and timeline |
-| `/shipments` | NDR feed from the TMS, **Contact** starts the right conversation |
-| `/studio` | **Demo Studio**: pick a scenario and language, play the customer in a phone, watch the TMS react |
-| `/brands` | Per-brand tone, allowed actions, languages |
-| `/quality` | Eval results on the 300 sample conversations, safety summary |
-| `/chat/:id?token=` | The customer's chat (no login) |
+| `/` | Public landing page: what RescueAI does, the problem, how it works, an interactive sample chat, capabilities |
+| `/app` | Overview: priorities for the team, contacted, reply rate, recovered, time to resolve, cost, funnel, outcomes, 14-day trend |
+| `/app/inbox` | Live conversations with filters, full chat, **Take over**, reply as a human, hand back, transport system state and timeline |
+| `/app/shipments` | Failed deliveries from the TMS. **Contact** starts the right conversation |
+| `/app/studio` | **Demo Studio**: pick a scenario and language, play the customer on a phone, watch the resolution tracker and the TMS update |
+| `/app/brands` | Per-brand tone, allowed actions, languages |
+| `/app/quality` | Eval results on the 300 sample conversations, how safety works |
+| `/chat/:id?token=` | The customer's chat. Needs no login. Existing links keep working |
 
+Old console URLs (`/inbox?c=…`, `/studio`, `/shipments`, `/brands`, `/quality`) redirect to `/app/…` with the query intact. "Try the live demo" links use `/app/studio?demo=1`, which opens a demo session by itself. `?scenario=ADDRESS_ISSUE&lang=Hindi` preselects a scenario.
 **Login.** Anyone can press **Continue as demo user**. It issues a signed 12-hour session (HMAC, no ops key needed), limited to 40 new conversations and 6 feed syncs per hour, and 30 sessions per IP per hour. Dellivery staff can open "sign in with the ops key" for unlimited access. Neither credential is compiled into the bundle. Set `DEMO_LOGIN=false` to turn demo access off.
 
-**Simulated voice call (Demo Studio).** Press **Simulate voice call** once a chat is live. The assistant speaks, then the mic opens by itself, like a real call. A live level meter shows the browser is hearing you, and what it recognised appears as you speak. It needs **Chrome or Edge** (speech recognition) and microphone permission. Hindi and Tamil replies are spoken only if the device has that voice installed. Otherwise they show as captions, and the call says so. You can always type or tap a suggested reply. The call goes through the same engine as the chat, so the inbox shows "on call" messages and the timeline records `VOICE_CALL_STARTED` and `VOICE_CALL_ENDED`. "Customer does not pick up" sends the conversation to the ops team. The real Twilio call (`VOICE_CALL_ENABLED`) is optional.
+**Simulated voice call (Demo Studio).** Press **Call the customer** under the phone once a chat is live. The assistant speaks, then the mic opens by itself, like a real call. A live level meter shows the browser is hearing you, and what it recognised appears as you speak. It needs **Chrome or Edge** (speech recognition) and microphone permission. Hindi and Tamil replies are spoken only if the device has that voice installed. Otherwise they show as captions, and the call says so. You can always type or tap a suggested reply. The call goes through the same engine as the chat, so the inbox shows "on call" messages and the timeline records `VOICE_CALL_STARTED` and `VOICE_CALL_ENDED`. "Customer does not pick up" sends the conversation to the ops team. The real Twilio call (`VOICE_CALL_ENABLED`) is optional.
 
 If the backend is on a sleeping free Render instance, every page shows a **"The server is waking up"** banner with a timer, and requests retry automatically until it answers.
 
@@ -102,13 +106,15 @@ Eval conversations use the caller's TMS key (stored encrypted), are never remind
 
 ```bash
 cd backend
-npm test            # 54 tests: TMS client (flaky mock), NLU, dialog, auth, full engine on in-memory Mongo
+npm test            # 54 tests, about 13 s: TMS client (flaky mock), NLU, dialog, auth, full engine on in-memory Mongo
 npm run eval        # replays the 300 sample conversations, writes eval/report.json
 npm run eval:llm    # same, with the LLM fallback enabled
 BACKEND_URL=http://localhost:5000 node scripts/e2eLive.js   # real backend + real TMS sandbox, 5 scenarios
 
+node scripts/genSamples.js   # rebuilds the landing page's sample chats from the real engine
 cd ../frontend
 npm run lint && npm run build
+node scripts/genIcons.mjs     # after using a new icon: regenerates src/lib/icons.js
 ```
 
 What the tests prove:
@@ -122,7 +128,7 @@ What the tests prove:
 
 **Backend on Render** (`render.yaml` is included): create a Web Service from the repo with root `backend`, build `npm install --omit=dev`, start `node server.js`, health check `/api/health`. Set the environment variables above. Set `CORS_ORIGINS` to your Vercel URL if it is a custom domain.
 
-**Frontend on Vercel**: root `frontend`, framework Vite. Set one variable, `VITE_API_URL=https://<your-service>.onrender.com`. `vercel.json` rewrites deep links like `/chat/...` to the app. Do not set any `VITE_*` secret: those are public.
+**Frontend on Vercel**: root `frontend`, framework Vite. Set `VITE_API_URL=https://<your-service>.onrender.com`, and optionally `VITE_SITE_URL=https://<your-frontend-domain>` so Open Graph previews use absolute URLs. `vercel.json` rewrites deep links like `/chat/...` to the app. Do not set any `VITE_*` secret: those are public.
 
 After deploy run `BACKEND_URL=https://<service>.onrender.com node backend/scripts/e2eLive.js` to confirm the hooks work end to end.
 
@@ -139,3 +145,4 @@ After deploy run `BACKEND_URL=https://<service>.onrender.com node backend/script
 - The rule engine is tuned on the 300 samples plus paraphrase tests. Unusual phrasing falls to the LLM fallback or a human, by design.
 - Real RTO rate and re-attempt delivery success need the courier feed, which the sandbox does not provide. The console reports rescue and resolution, which the assistant controls.
 - Opt-out is per shipment by default (see `OPTOUT_SCOPE`).
+

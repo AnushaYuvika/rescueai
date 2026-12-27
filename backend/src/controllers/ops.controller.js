@@ -11,6 +11,7 @@ const { getTmsClient } = require('../tms/client');
 const { getBrandConfig, setBrandOverride, ALL_ACTIONS, ALL_LANGS } = require('../agent/brands');
 const { usage: llmUsage } = require('../agent/llm');
 const voice = require('../agent/voiceScript');
+const { istDate, addDays } = require('../lib/time');
 const { quota } = require('../middleware/ops.Auth');
 const { decrypt } = require('../lib/crypto');
 const { maskPhone } = require('../lib/pii');
@@ -254,6 +255,25 @@ const tally = (items, fn) => {
   return out;
 };
 
+/** Contacted and recovered per IST day over the last `days` days, from real conversations only. */
+function dailyTrend(all, days) {
+  const today = istDate();
+  const out = [];
+  const index = {};
+  for (let i = days - 1; i >= 0; i -= 1) {
+    const date = addDays(today, -i);
+    index[date] = { date, contacted: 0, recovered: 0 };
+    out.push(index[date]);
+  }
+  for (const c of all) {
+    const bucket = index[istDate(new Date(c.firstContactAt))];
+    if (!bucket) continue;
+    bucket.contacted += 1;
+    if (RESCUED.includes(c.outcome)) bucket.recovered += 1;
+  }
+  return out;
+}
+
 const metrics = wrap(async (req, res) => {
   const filter = { 'ndr.reasonCode': { $exists: true } };
   if (req.query.source) filter.source = String(req.query.source);
@@ -291,6 +311,7 @@ const metrics = wrap(async (req, res) => {
       remindersSent: all.filter((c) => c.reminderSentAt).length,
       medianMinutesToResolve: fromFailure.length ? minutes(median(fromFailure)) : null,
       medianMinutesFromContact: fromContact.length ? minutes(median(fromContact)) : null,
+      trend: dailyTrend(all, 14),
       byOutcome: tally(all.filter((c) => c.outcome), (c) => c.outcome),
       byReason: tally(all, (c) => c.ndr?.reasonCode),
       byLanguage: tally(all, (c) => c.language),
