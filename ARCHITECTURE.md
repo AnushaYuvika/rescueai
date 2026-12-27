@@ -14,7 +14,7 @@ flowchart LR
     DIALOG[dialog.js state machine + nlu.js rules]
     LLM[llm.js optional classifier, PII-masked]
     SCHED[scheduler: poll, reminder, escalate, voice]
-    OPSAPI[/api/ops/* behind ops key/]
+    OPSAPI[/api/ops/* ops key or demo token/]
     EVALAPI[/api/eval/* test hooks/]
     CHATAPI[/api/chat/:id/]
   end
@@ -40,7 +40,7 @@ flowchart LR
 
 ## Request flow for one shipment
 
-1. `ndrSync` pulls open NDRs page by page (poll, plus the `ndr.created` webhook because the TMS drops events). Rows go into the `ndrs` collection. Phone numbers are stored encrypted.
+1. `ndrSync` pulls open NDRs page by page (poll, plus the `ndr.created` webhook because the TMS drops events). Rows go into the `ndr_feed` collection. Phone numbers are stored encrypted.
 2. A conversation starts (ops "Contact", auto-contact, or `POST /api/eval/conversations`). The opening message depends on the failure reason and the customer's language.
 3. Each customer message goes through `handleCustomerMessage`. It takes a per-conversation lock, so the same message sent twice at once is processed once.
 4. `nlu.js` classifies the message with rules. Only if the rules cannot place it, `llm.js` is asked for an intent label. The LLM never writes customer-visible text.
@@ -52,7 +52,7 @@ flowchart LR
 
 | Collection | Key fields | Purpose |
 |---|---|---|
-| `ndrs` | tenant, ndrId (unique with tenant), awb, brand, reasonCode, attemptNo, paymentMode, codAmount, phoneEnc, phoneHash, conversation | Local copy of the TMS feed for the ops list |
+| `ndr_feed` | tenant, ndrId (unique with tenant), awb, brand, reasonCode, attemptNo, paymentMode, codAmount, phoneEnc, phoneHash, conversation | Local copy of the TMS feed for the ops list |
 | `conversations` | awb, tenant, source, ndr snapshot, status, outcome, language, optedOut, state (dialog), phoneEnc, keyEnc, chatToken, timing fields, humanTakeover, cost, voice* | One per contact attempt |
 | `messages` | conversation, sender (CUSTOMER, AGENT, HUMAN, SYSTEM), kind, text | Chat transcript |
 | `timelineevents` | awb, conversation, type, detail, actor, at | Per-shipment audit trail (M4). No phone numbers or full addresses |
@@ -77,7 +77,7 @@ flowchart LR
 - Phones and per-conversation TMS keys are encrypted with AES-256-GCM (`lib/crypto.js`, key from `APP_SECRET`).
 - Replies come from templates (`agent/replies.js`). A test asserts no template promises a refund, discount or free delivery.
 - "STOP" (and its Hindi, Hinglish and Tamil forms) writes an opt-out to the TMS, sends one confirmation, then the agent stays silent and no new conversation starts for that customer.
-- The ops API needs the `x-ops-api-key` header. The key is typed at login and kept in `sessionStorage`, not in the bundle. The customer chat link carries an unguessable token.
+- The ops API accepts two credentials. Staff send `x-ops-api-key` (full access). Judges and visitors press "Continue as demo user", which calls `POST /api/auth/demo` and receives an HMAC-signed 12-hour token sent as `x-demo-token`. Demo sessions are capped at 40 conversations and 6 syncs per hour, and 30 sessions per IP per hour. `DEMO_LOGIN=false` turns this off. Neither credential is in the bundle. The customer chat link carries an unguessable token.
 
 ## Trade-offs
 
@@ -89,7 +89,7 @@ flowchart LR
 | Web chat instead of WhatsApp Business API | Needs no approval or number; matches the brief | Not a real WhatsApp channel |
 | Poll plus webhook | The TMS drops webhook events, polling is the safety net | Extra TMS requests against a 30/min limit |
 | MongoDB with a `WriteLog` before each call | Survives a crash between "sent" and "recorded" | One more write per action |
-| Single shared ops key | Fast to ship in 5 days | No per-user audit or roles. Next step is real auth |
+| One shared staff key plus a rate-limited demo token | Judges can try it without a secret, staff keep full access | No per-user audit or roles. Next step is real auth |
 | Free-tier hosting (Render + Vercel) | Free and public | Cold start of about a minute. The frontend shows a "waking up" banner and retries |
 
 ## Code map
@@ -97,12 +97,16 @@ flowchart LR
 ```
 backend/src
   app.js                 routes and CORS
-  agent/                 nlu.js, dialog.js, replies.js, brands.js, llm.js
+  agent/                 nlu.js, dialog.js, replies.js, brands.js, llm.js, voiceScript.js
   services/              conversationEngine.js, ndrSync.js, scheduler.js, voiceCall.service.js
   tms/client.js          rate limiter, retry, pagination, idempotent writes
   controllers/           ops, eval, chat, voice
+  middleware/ops.Auth.js ops key and demo-token auth, demo quotas
   models/                conversation, message, timeline, support (WriteLog, OptOut, BrandConfig, Ndr)
   lib/                   pii, crypto, time, log
   eval/harness.js        offline eval on the 300 sample conversations
-frontend/src             React ops console (Overview, Inbox, Shipments, Studio, Brands, Quality) and /chat/:id
+frontend/src
+  pages/                 Landing, Overview, Inbox, Shipments, Studio, Brands, Quality, Login, ChatPage
+  components/            Shell, ChatWindow, VoiceCall, Timeline, WakeBanner, Logo, ui
+  styles/                tokens, base, components, app, pages, studio, chat, landing (see BRAND.md)
 ```

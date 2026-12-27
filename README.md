@@ -1,75 +1,228 @@
-# Dellivery RescueAI
+<div align="center">
 
-Saves failed deliveries (NDRs) before they become returns. It messages the customer on a WhatsApp-style chat in their language, fixes the problem, and writes the result back to the transport system (TMS).
+<img src="frontend/public/rescue/logo.svg" alt="RescueAI" height="56">
 
-Built for the Dellivery NDR Rescue pilot. Data and brief are in [`data/`](data), the discovery note is [`docs/discovery.md`](docs/discovery.md).
+### Give missed deliveries a second chance.
 
-## What it does
+An AI assistant that talks to customers right after a failed delivery (NDR), fixes the problem in their language, and updates the courier's transport system, but only after the customer says yes.
 
-| Failure reason | Conversation | TMS write-back |
+[![Live demo](https://img.shields.io/badge/live%20demo-dellivery--rescueai.vercel.app-FA5021?style=for-the-badge&logo=vercel&logoColor=white)](https://dellivery-rescueai.vercel.app)
+[![API health](https://img.shields.io/badge/API-onrender.com-20211F?style=for-the-badge&logo=render&logoColor=white)](https://dellivery-rescueai.onrender.com/api/health)
+
+![Node](https://img.shields.io/badge/node-%E2%89%A520-339933?logo=node.js&logoColor=white)
+![Express](https://img.shields.io/badge/express-5-000000?logo=express&logoColor=white)
+![React](https://img.shields.io/badge/react-19-61DAFB?logo=react&logoColor=black)
+![Vite](https://img.shields.io/badge/vite-8-646CFF?logo=vite&logoColor=white)
+![MongoDB](https://img.shields.io/badge/mongodb-atlas-47A248?logo=mongodb&logoColor=white)
+![Tests](https://img.shields.io/badge/tests-54%20passing-2E7D32)
+![Eval](https://img.shields.io/badge/eval-300%2F300-2E7D32)
+![Languages](https://img.shields.io/badge/replies-EN%20%C2%B7%20HI%20%C2%B7%20Hinglish%20%C2%B7%20TA-FA5021)
+
+<br>
+
+<img src="docs/images/landing.png" alt="RescueAI landing page" width="900">
+
+</div>
+
+> The first run on a free Render instance can take 30 to 60 seconds to wake up. The site shows a "server is waking up" banner and retries by itself.
+
+---
+
+## What is this?
+
+Online stores in India ship a lot of cash-on-delivery (COD) parcels. About **18% fail on the first attempt**: the customer was out, gave a bad address, had no cash, or refused. A failed attempt is called an **NDR** (non-delivery report). If nobody fixes it, the parcel goes back to the seller (**RTO**, return to origin), which costs the brand ₹150 to ₹200.
+
+Today a 40-person desk calls customers from a spreadsheet and reaches about 35% of them, often after the courier has already marked the parcel for return.
+
+**RescueAI replaces that first call.** It reads each NDR from Dellivery's transport management system (TMS), starts a short chat with the customer in English, Hindi, Hinglish or Tamil, agrees a fix, reads it back, and writes it to the TMS once the customer confirms. Staff watch every chat in an ops console and can take over at any moment.
+
+This repository is the submission for the **Dellivery NDR Rescue** challenge. The brief and sample data are in [`data/`](data), and the discovery note is [`docs/discovery.md`](docs/discovery.md).
+
+## Try it in 60 seconds
+
+1. Open **[dellivery-rescueai.vercel.app](https://dellivery-rescueai.vercel.app)** and press **Try the live demo**. This signs you in as a demo user. You need no key.
+2. In **Demo Studio**, pick a scenario (for example *Later delivery*) and a language, then press **Start conversation**.
+3. Play the customer by tapping the suggested replies, or type your own. Press **Call the customer** to try the simulated voice call (Chrome or Edge).
+4. Watch the right-hand panel. The resolution steps tick off, and the **Transport system** card changes only after you confirm.
+5. Open **Inbox**, **Overview** and **Quality and safety** to see the staff side.
+
+<div align="center">
+<img src="docs/images/studio.png" alt="Demo Studio: a customer reschedules a delivery and the transport system updates" width="900">
+<br><sub>Demo Studio. The customer asks for a new day, confirms, and the TMS shows "Reattempt requested".</sub>
+</div>
+
+## How it works
+
+```mermaid
+flowchart LR
+  A([Delivery fails]) --> B[NDR appears in the TMS]
+  B -->|poll + webhook| C[RescueAI reads the NDR]
+  C --> D[Opening message in the customer's language]
+  D --> E{Customer replies}
+  E -->|picks a fix| F[Read the outcome back]
+  F -->|YES| G[(Write to TMS<br/>idempotent)]
+  F -->|changes mind| E
+  E -->|STOP| H[Opt-out, then silence]
+  E -->|silence| I[One reminder, then the ops team]
+  G --> J([Timeline updated, courier re-attempts])
+```
+
+One conversation per failure reason:
+
+| Failure reason | What the assistant does | TMS write-back |
 |---|---|---|
-| Not reachable / later delivery | New day (today to +3, no Sunday) and slot | Re-attempt |
-| Address issue | House number, landmark, 6-digit pincode, serviceability check | Address update |
-| COD not ready | Pay online instead | Prepaid + payment link |
-| Refused / "never ordered" | Confirm once, no arguing | RTO |
-| No reply | One reminder, then the ops team (optional voice call) | none |
-| STOP | One confirmation, then silence forever | Opt-out |
+| Not reachable / later delivery | Offers a day (today to +3, no Sunday) and a slot | Re-attempt |
+| Address issue | Collects house number, landmark and a 6-digit pincode, checks serviceability | Address update |
+| COD not ready | Offers to pay online instead | Prepaid and payment link |
+| Refused / "never ordered" | Confirms once, does not argue | RTO |
+| No reply | One reminder, then hands to the ops team (optional voice call) | none |
+| STOP | One confirmation, then never messages again | Opt-out |
 
-Replies come in English, Hindi (Devanagari), Hinglish and Tamil (Tamil script). The assistant always reads the outcome back and writes to the TMS only after the customer says yes.
+### The write is always confirmed first
 
+```mermaid
+sequenceDiagram
+  autonumber
+  participant C as Customer
+  participant R as RescueAI
+  participant T as Dellivery TMS
+  R->>C: Which day and time suits you?
+  C->>R: Day after tomorrow, evening
+  R->>C: Please confirm: re-attempt on Tue 29 Dec, evening. Reply YES.
+  C->>R: Yes
+  R->>T: POST /reattempt (Idempotency-Key: conv:reattempt:...)
+  T--xR: response lost (flaky TMS)
+  R->>T: retry, same Idempotency-Key
+  T-->>R: 200, booked once
+  R->>C: Done. The courier will re-attempt on Tue 29 Dec.
 ```
-TMS (poll + webhook) -> NDR feed -> conversation engine -> customer chat (WhatsApp-style web chat)
-                                        |      ^
-                       dialog engine ---+      +--- ops console (live list, takeover, metrics)
-                       (rules + LLM fallback)
-                                        v
-                       TMS client: retries, backoff, per-key rate limit, pagination,
-                       Idempotency-Key per write, verify-after-failure
+
+## Architecture
+
+```mermaid
+flowchart TB
+  subgraph Customer side
+    CHAT[Web chat /chat/:id<br/>WhatsApp-style]
+    VOICE[Simulated voice call<br/>browser speech]
+  end
+  subgraph Staff side
+    CONSOLE[Ops console<br/>Overview, Inbox, Shipments, Studio]
+  end
+  subgraph Backend [Express backend on Render]
+    ENGINE[Conversation engine<br/>per-conversation lock]
+    NLU[nlu.js rules]
+    LLM[LLM fallback<br/>PII-masked, labels only]
+    TPL[replies.js<br/>fixed templates, 4 languages]
+    CLIENT[TMS client<br/>retry, backoff, rate limit,<br/>pagination, idempotency]
+    SCHED[Scheduler<br/>poll, remind, escalate]
+  end
+  DB[(MongoDB Atlas)]
+  TMS[(Dellivery TMS)]
+  CHAT --> ENGINE
+  VOICE --> ENGINE
+  CONSOLE --> ENGINE
+  ENGINE --> NLU -.->|only if rules fail| LLM
+  ENGINE --> TPL
+  ENGINE --> CLIENT --> TMS
+  TMS -->|NDR feed, webhook| SCHED --> ENGINE
+  ENGINE --> DB
 ```
+
+More detail, the data model and the trade-offs are in [ARCHITECTURE.md](ARCHITECTURE.md).
+
+### Design choices
+
+- **Rules first, LLM second.** `nlu.js` classifies each message with rules. Only when the rules cannot place it does `llm.js` ask a model (Groq) for an intent label. The model sees a masked string with every number removed.
+- **Customer text is never generated.** Every reply is a fixed template in four languages, so the assistant cannot promise a refund, a discount or a delivery it has not booked.
+- **No write before YES.** The assistant collects, reads back, and writes only after the customer confirms.
+- **Exactly-once writes.** Each logical write has one stable `Idempotency-Key`, stored in a `WriteLog` before the call. If every retry fails, the TMS is read back to see whether the write landed.
+- **Human always in reach.** Staff can take over, reply as a human, and hand back. STOP is honoured even during a takeover.
 
 ## Screens
 
-The brand, tokens and component rules are in [BRAND.md](BRAND.md).
+<div align="center">
+<img src="docs/images/overview.png" alt="Ops console overview" width="900">
+<br><sub>Overview: who needs the team, contacted, reply rate, recovered, time to resolve, cost, funnel and outcomes.</sub>
+</div>
+
+<br>
 
 | Route | Purpose |
 |---|---|
-| `/` | Public landing page: what RescueAI does, the problem, how it works, an interactive sample chat, capabilities |
-| `/app` | Overview: priorities for the team, contacted, reply rate, recovered, time to resolve, cost, funnel, outcomes, 14-day trend |
-| `/app/inbox` | Live conversations with filters, full chat, **Take over**, reply as a human, hand back, transport system state and timeline |
+| `/` | Landing page: the problem, how it works, an interactive sample chat |
+| `/app` | Overview: priorities, KPIs, funnel, outcomes, 14-day trend |
+| `/app/inbox` | Live conversations, full chat, **Take over**, transport state, timeline |
 | `/app/shipments` | Failed deliveries from the TMS. **Contact** starts the right conversation |
-| `/app/studio` | **Demo Studio**: pick a scenario and language, play the customer on a phone, watch the resolution tracker and the TMS update |
+| `/app/studio` | **Demo Studio**: play the customer on a phone and watch the TMS update |
 | `/app/brands` | Per-brand tone, allowed actions, languages |
 | `/app/quality` | Eval results on the 300 sample conversations, how safety works |
-| `/chat/:id?token=` | The customer's chat. Needs no login. Existing links keep working |
+| `/chat/:id?token=` | The customer's chat. Needs no login |
 
-Old console URLs (`/inbox?c=…`, `/studio`, `/shipments`, `/brands`, `/quality`) redirect to `/app/…` with the query intact. "Try the live demo" links use `/app/studio?demo=1`, which opens a demo session by itself. `?scenario=ADDRESS_ISSUE&lang=Hindi` preselects a scenario.
-**Login.** Anyone can press **Continue as demo user**. It issues a signed 12-hour session (HMAC, no ops key needed), limited to 40 new conversations and 6 feed syncs per hour, and 30 sessions per IP per hour. Dellivery staff can open "sign in with the ops key" for unlimited access. Neither credential is compiled into the bundle. Set `DEMO_LOGIN=false` to turn demo access off.
+Old console URLs (`/inbox`, `/studio`, `/shipments`, `/brands`, `/quality`) redirect to `/app/...` with the query kept. `/app/studio?demo=1` opens a demo session by itself, and `?scenario=ADDRESS_ISSUE&lang=Hindi` preselects a scenario.
 
-**Simulated voice call (Demo Studio).** Press **Call the customer** under the phone once a chat is live. The assistant speaks, then the mic opens by itself, like a real call. A live level meter shows the browser is hearing you, and what it recognised appears as you speak. It needs **Chrome or Edge** (speech recognition) and microphone permission. Hindi and Tamil replies are spoken only if the device has that voice installed. Otherwise they show as captions, and the call says so. You can always type or tap a suggested reply. The call goes through the same engine as the chat, so the inbox shows "on call" messages and the timeline records `VOICE_CALL_STARTED` and `VOICE_CALL_ENDED`. "Customer does not pick up" sends the conversation to the ops team. The real Twilio call (`VOICE_CALL_ENABLED`) is optional.
+**Login.** Anyone can press **Continue as demo user**. It issues a signed 12-hour session (HMAC, no ops key) limited to 40 new conversations and 6 feed syncs per hour, and 30 sessions per IP per hour. Staff can sign in with the ops key for full access. Neither credential is compiled into the bundle. Set `DEMO_LOGIN=false` to turn demo access off.
 
-If the backend is on a sleeping free Render instance, every page shows a **"The server is waking up"** banner with a timer, and requests retry automatically until it answers.
+**Simulated voice call.** Press **Call the customer** in Demo Studio. The assistant speaks, then the mic opens by itself. A level meter shows the browser is hearing you, and your words appear as you speak. It needs Chrome or Edge and microphone permission. Hindi and Tamil are spoken only if the device has that voice, otherwise they show as captions. The call goes through the same engine as the chat. The real Twilio call (`VOICE_CALL_ENABLED`) is optional and off by default.
+
+## Evaluation hooks
+
+The automated grader talks to these two endpoints (enabled by `ENABLE_EVAL_ENDPOINTS=true`, which is the default).
+
+```bash
+# Start a conversation for a shipment
+curl -X POST https://dellivery-rescueai.onrender.com/api/eval/conversations \
+  -H "Content-Type: application/json" \
+  -d '{"awb": "DLV8877100082", "tms_api_key": "<your sandbox key>"}'
+# -> {"conversation_id": "...", "messages": [{"text": "Hi Pooja, ..."}]}
+
+# Send a customer message
+curl -X POST https://dellivery-rescueai.onrender.com/api/eval/conversations/<id>/messages \
+  -H "Content-Type: application/json" \
+  -d '{"text": "Please deliver tomorrow evening"}'
+# -> {"messages": [{"text": "Please confirm: re-attempt on ..."}]}
+```
+
+The reply comes back after any TMS write-back has finished. Eval conversations use the caller's TMS key (stored encrypted), are never reminded or escalated, and are hidden from the console unless you tick "Include automated test chats".
+
+### Calling the TMS safely
+
+All TMS access goes through one client. A write is a single call, and retries reuse the same key:
+
+```js
+const { getTmsClient } = require('./tms/client');
+
+const tms = getTmsClient();
+await tms.reattempt(
+  'DLV8877100082',
+  { date: '2026-12-29', slot: 'evening' },
+  { apiKey, idempotencyKey: `${conversationId}:reattempt:2026-12-29:evening` }
+);
+// 429 honours Retry-After, 5xx and network errors retry with backoff,
+// the same key means the TMS books it once even if the response was lost.
+```
 
 ## Run it locally
 
-Requirements: Node 20+, a MongoDB URI (Atlas free tier works), a TMS key.
+Requirements: Node 20+, a MongoDB URI (Atlas free tier works), and a TMS sandbox key.
 
 ```bash
-# 1. TMS sandbox key
-curl -X POST https://d2fx6o52qv8n2b.cloudfront.net/v1/sandbox/tenants -H "Content-Type: application/json" -d '{"name":"my-team"}'
+# 1. Get a TMS sandbox key
+curl -X POST https://d2fx6o52qv8n2b.cloudfront.net/v1/sandbox/tenants \
+  -H "Content-Type: application/json" -d '{"name":"my-team"}'
 
 # 2. Backend
 cd backend
-cp .env.example .env        # fill MONGODB_URI, TMS_API_KEY, OPS_API_KEY, APP_SECRET
+cp .env.example .env     # fill MONGODB_URI, TMS_API_KEY, OPS_API_KEY, APP_SECRET
 npm install
-npm start                   # http://localhost:5000
+npm start                # http://localhost:5000
 
-# 3. Frontend (another terminal)
+# 3. Frontend (second terminal)
 cd frontend
 npm install
-npm run dev                 # http://localhost:5173, proxies /api to :5000
+npm run dev              # http://localhost:5173, proxies /api to :5000
 ```
 
-Open the console, paste your `OPS_API_KEY`, then go to **Demo Studio**.
+Open the app and press **Continue as demo user**, or sign in with your `OPS_API_KEY`.
 
 ### Environment (backend)
 
@@ -78,75 +231,96 @@ Open the console, paste your `OPS_API_KEY`, then go to **Demo Studio**.
 | `MONGODB_URI` | yes | |
 | `TMS_BASE_URL`, `TMS_API_KEY` | yes | Key for the console, polling and demos. Eval requests bring their own. |
 | `OPS_API_KEY` | yes | Staff key for the ops console (full access) |
-| `DEMO_LOGIN` | no | `true` by default. `false` disables the "Continue as demo user" login |
-| `APP_SECRET` | yes | Encrypts stored per-conversation TMS keys and phone numbers |
-| `ENABLE_EVAL_ENDPOINTS` | for tests | `true` (default) enables the eval hooks, `false` disables them |
-| `LLM_API_KEY` | no | Groq. Fallback classifier only. Works without it. |
+| `APP_SECRET` | yes | Encrypts stored per-conversation TMS keys and phone numbers, signs demo tokens |
+| `DEMO_LOGIN` | no | `true` by default. `false` disables "Continue as demo user" |
+| `ENABLE_EVAL_ENDPOINTS` | no | `true` (default) enables the eval hooks |
+| `LLM_API_KEY` | no | Groq. Fallback classifier only. Works without it |
 | `CORS_ORIGINS` | no | Extra frontend origins (localhost and `*.vercel.app` are allowed) |
 | `AUTO_CONTACT`, `AUTO_CONTACT_MAX` | no | `true` messages new NDRs automatically, capped per poll |
 | `REMINDER_AFTER_MINUTES`, `ESCALATE_AFTER_MINUTES` | no | Default 30 and 120 |
-| `OPTOUT_SCOPE` | no | `shipment` (default, because sandbox customers share one phone) or `phone` for production |
+| `OPTOUT_SCOPE` | no | `shipment` (default, sandbox customers share one phone) or `phone` for production |
 | `WEBHOOK_SECRET`, `PUBLIC_WEBHOOK_URL` | no | `npm run webhook` registers `/api/webhooks/tms?secret=...` with the TMS |
-| `TWILIO_*`, `PUBLIC_BASE_URL`, `VOICE_CALL_ENABLED` | no | Outbound voice call after the reminder (bonus) |
+| `TWILIO_*`, `PUBLIC_BASE_URL`, `VOICE_CALL_ENABLED` | no | Real outbound voice call after the reminder (bonus) |
 
-## Evaluation hooks
-
-Enabled by `ENABLE_EVAL_ENDPOINTS=true`.
-
-```
-POST /api/eval/conversations                    {"awb": "...", "tms_api_key": "..."}
-  -> {"conversation_id": "...", "messages": [{"text": "..."}]}
-POST /api/eval/conversations/{id}/messages      {"text": "..."}
-  -> {"messages": [{"text": "..."}]}     returned after any TMS write-back has finished
-```
-
-Eval conversations use the caller's TMS key (stored encrypted), are never reminded or escalated, and are hidden from the console unless you tick "Include automated test chats".
+Frontend: `VITE_API_URL` (backend URL) and optionally `VITE_SITE_URL` (for absolute Open Graph links). Do not put secrets in `VITE_*` variables, because they are public.
 
 ## Tests and checks
 
 ```bash
 cd backend
-npm test            # 54 tests, about 13 s: TMS client (flaky mock), NLU, dialog, auth, full engine on in-memory Mongo
+npm test            # 54 tests, about 13 s: TMS client, NLU, dialog, auth, full engine on in-memory Mongo
 npm run eval        # replays the 300 sample conversations, writes eval/report.json
 npm run eval:llm    # same, with the LLM fallback enabled
-BACKEND_URL=http://localhost:5000 node scripts/e2eLive.js   # real backend + real TMS sandbox, 5 scenarios
-
+BACKEND_URL=http://localhost:5000 node scripts/e2eLive.js   # real backend and TMS sandbox, 5 scenarios
 node scripts/genSamples.js   # rebuilds the landing page's sample chats from the real engine
+
 cd ../frontend
 npm run lint && npm run build
-node scripts/genIcons.mjs     # after using a new icon: regenerates src/lib/icons.js
+node scripts/genIcons.mjs    # after using a new icon: regenerates src/lib/icons.js
 ```
 
 What the tests prove:
-- A write whose response is lost is retried with the same `Idempotency-Key` and ends up as exactly one TMS event, even at 60 to 80% response loss.
+
+- A write whose response is lost is retried with the same `Idempotency-Key` and becomes exactly one TMS event, even at 60 to 80% response loss.
 - Nothing reaches the TMS before the customer confirms. A 5-digit pincode never reaches it at all.
 - STOP calls the TMS opt-out, sends one confirmation, then nothing. A new conversation for that shipment is blocked.
 - The LLM prompt contains no phone number, pincode, other number or customer name.
-- Reminder fires once, escalation follows, eval chats are exempt.
+- The reminder fires once, escalation follows, and eval chats are exempt.
+- No reply template promises a refund, discount or free delivery.
 
 ## Deploy
 
-**Backend on Render** (`render.yaml` is included): create a Web Service from the repo with root `backend`, build `npm install --omit=dev`, start `node server.js`, health check `/api/health`. Set the environment variables above. Set `CORS_ORIGINS` to your Vercel URL if it is a custom domain.
+| Part | Where | Notes |
+|---|---|---|
+| Backend | Render web service | Root `backend`, build `npm install --omit=dev`, start `node server.js`, health check `/api/health`. [`render.yaml`](render.yaml) is a Blueprint for this. |
+| Frontend | Vercel | Root `frontend`, framework Vite, `VITE_API_URL=https://<service>.onrender.com`. `vercel.json` rewrites deep links such as `/chat/...` to the app. |
 
-**Frontend on Vercel**: root `frontend`, framework Vite. Set `VITE_API_URL=https://<your-service>.onrender.com`, and optionally `VITE_SITE_URL=https://<your-frontend-domain>` so Open Graph previews use absolute URLs. `vercel.json` rewrites deep links like `/chat/...` to the app. Do not set any `VITE_*` secret: those are public.
+**If Render does not deploy on push**, the cause is usually its GitHub connection (for example after a repository rename), not the code. `render.yaml` sits at the repository root and is only read when a service was created as a Blueprint. A service created by hand uses its dashboard settings (Root Directory `backend`) and ignores the file.
 
-**If Render does not deploy on push**, the cause is almost always its GitHub connection (for example after a repository rename), not the code. `render.yaml` lives at the repository root and is only read when a service was created as a Blueprint. A service created by hand uses its dashboard settings (Root Directory `backend`) and ignores the file. Two fixes:
-1. In Render, open the service, then Settings, Build and Deploy, Repository, and reconnect it to the current repository. Check the Render GitHub app has access to it, and use **Manual Deploy, Deploy latest commit** to deploy now.
-2. Independent of Render's integration: copy the service's **Deploy Hook** URL (Settings, Deploy Hook) into a GitHub repository secret named `RENDER_DEPLOY_HOOK`. `.github/workflows/deploy-render.yml` then deploys the backend on every push that changes `backend/`. It does nothing until the secret exists.
+1. In Render, open Settings, Build and Deploy, Repository, and reconnect to the current repository. Check that the Render GitHub app has access to it. Use **Manual Deploy, Deploy latest commit** to deploy now.
+2. Independent of that: copy the service's **Deploy Hook** URL into a GitHub repository secret named `RENDER_DEPLOY_HOOK`. [`.github/workflows/deploy-render.yml`](.github/workflows/deploy-render.yml) then deploys the backend on every push that changes `backend/`. It does nothing until the secret exists.
 
-After deploy run `BACKEND_URL=https://<service>.onrender.com node backend/scripts/e2eLive.js` to confirm the hooks work end to end.
+After a deploy, run `BACKEND_URL=https://<service>.onrender.com node backend/scripts/e2eLive.js` to confirm the hooks work end to end.
 
 ## Safety
 
-- **PII:** phone numbers are encrypted at rest and shown as last four digits. Every LLM prompt and log line passes through a masker (phones, e-mail, pincodes, numbers, customer name).
-- **No promises:** customer-facing text is fixed templates in four languages. The LLM only labels intent. Discount and refund requests get a no-promise reply and no write.
-- **STOP:** honoured in any state, including during human takeover, and the ops reply endpoint refuses to message an opted-out customer.
-- **Idempotency:** one key per logical write (`conversation:action:payload-hash`), kept in a write log. If every retry fails, the TMS is queried to see whether the write landed before telling the customer anything.
+- **PII.** Phone numbers are encrypted at rest (AES-256-GCM) and shown as the last four digits. Every LLM prompt and log line passes through a masker for phones, e-mail, pincodes, numbers and names.
+- **No promises.** Customer-facing text is fixed templates. The LLM only labels intent. Discount and refund requests get a no-promise reply and no write.
+- **STOP.** Honoured in any state, including during human takeover. The ops reply endpoint refuses to message an opted-out customer.
+- **Idempotency.** One key per logical write, kept in a write log. If every retry fails, the TMS is queried before the customer is told anything.
+- **Secrets.** Nothing secret is in the repo or the frontend bundle. `.env` files are git-ignored.
+
+## Repository layout
+
+```
+.
+├── backend/            Express API, agent, TMS client, scheduler, tests
+│   ├── src/agent/      nlu, dialog, replies, brands, llm, voiceScript
+│   ├── src/services/   conversationEngine, ndrSync, scheduler, voiceCall
+│   ├── src/tms/        client with retry, rate limit, idempotency
+│   ├── scripts/        runEval, e2eLive, genSamples, registerWebhook
+│   └── tests/          54 tests (node:test)
+├── frontend/           React app: landing page, ops console, customer chat
+├── data/               Client brief, kickoff transcript, sample NDRs and conversations
+├── docs/               discovery.md and README images
+├── ARCHITECTURE.md     Diagram, data model, reliability, trade-offs
+├── BRAND.md            Colours, type, components, accessibility
+└── render.yaml         Render Blueprint for the backend
+```
 
 ## Known limits
 
-- The customer channel is a web chat. The message contract is channel-neutral, so WhatsApp Business API needs a sender adapter and approved templates, not a redesign.
+- The customer channel is a web chat. The message contract is channel-neutral, so the WhatsApp Business API needs a sender adapter and approved templates, not a redesign.
 - The rule engine is tuned on the 300 samples plus paraphrase tests. Unusual phrasing falls to the LLM fallback or a human, by design.
-- Real RTO rate and re-attempt delivery success need the courier feed, which the sandbox does not provide. The console reports rescue and resolution, which the assistant controls.
+- Real RTO rate and re-attempt success need the courier's delivery feed, which the sandbox does not provide. The console reports rescue and resolution, which the assistant controls.
+- The real Twilio voice call needs a purchased phone number. The simulated call needs none.
 - Opt-out is per shipment by default (see `OPTOUT_SCOPE`).
 
+## Documentation
+
+| File | Contents |
+|---|---|
+| [docs/discovery.md](docs/discovery.md) | Problem, users, process, pilot scope, success metrics |
+| [ARCHITECTURE.md](ARCHITECTURE.md) | Components, request flow, data model, reliability, trade-offs |
+| [BRAND.md](BRAND.md) | Brand tokens and UI rules |
+| [data/](data) | Original brief and sample data |
