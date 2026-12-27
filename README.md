@@ -330,7 +330,9 @@ Last live check: `node backend/scripts/e2eLive.js https://dellivery-rescueai.onr
 
 | Tool | Used for | What I did myself |
 |---|---|---|
-| `<EDIT: tool names you used, e.g. Kiro, Claude, ChatGPT>` | `<EDIT: e.g. first drafts of the TMS client, tests, UI, docs>` | `<EDIT: what you reviewed, rewrote, tested and decided>` |
+| Kiro | Code development: backend, TMS client, conversation engine, tests, ops console, README and ARCHITECTURE.md drafts | Chose the scope and design, reviewed the code, ran the tests and the live sandbox checks |
+| Stitch | UI design for the landing page and ops console | Adapted the designs to the product and wired them to the API |
+| ChatGPT | UI assets and debugging help | Applied and verified every fix myself |
 ## Known limits
 
 - The customer channel is a web chat. The message contract is channel-neutral, so the WhatsApp Business API needs a sender adapter and approved templates, not a redesign.
@@ -347,4 +349,5 @@ Last live check: `node backend/scripts/e2eLive.js https://dellivery-rescueai.onr
 | [ARCHITECTURE.md](ARCHITECTURE.md) | Components, request flow, data model, reliability, trade-offs |
 | [BRAND.md](BRAND.md) | Brand tokens and UI rules |
 | [data/](data) | Original brief and sample data |
+
 
