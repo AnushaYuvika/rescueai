@@ -130,6 +130,10 @@ What the tests prove:
 
 **Frontend on Vercel**: root `frontend`, framework Vite. Set `VITE_API_URL=https://<your-service>.onrender.com`, and optionally `VITE_SITE_URL=https://<your-frontend-domain>` so Open Graph previews use absolute URLs. `vercel.json` rewrites deep links like `/chat/...` to the app. Do not set any `VITE_*` secret: those are public.
 
+**If Render does not deploy on push**, the cause is almost always its GitHub connection (for example after a repository rename), not the code. `render.yaml` lives at the repository root and is only read when a service was created as a Blueprint. A service created by hand uses its dashboard settings (Root Directory `backend`) and ignores the file. Two fixes:
+1. In Render, open the service, then Settings, Build and Deploy, Repository, and reconnect it to the current repository. Check the Render GitHub app has access to it, and use **Manual Deploy, Deploy latest commit** to deploy now.
+2. Independent of Render's integration: copy the service's **Deploy Hook** URL (Settings, Deploy Hook) into a GitHub repository secret named `RENDER_DEPLOY_HOOK`. `.github/workflows/deploy-render.yml` then deploys the backend on every push that changes `backend/`. It does nothing until the secret exists.
+
 After deploy run `BACKEND_URL=https://<service>.onrender.com node backend/scripts/e2eLive.js` to confirm the hooks work end to end.
 
 ## Safety
